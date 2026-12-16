@@ -16,7 +16,7 @@ spec:
       containers:
       - name: adventurelog
         # all-in-one image: nginx + SvelteKit frontend + Django backend on port 80
-        image: ghcr.io/seanmorley15/adventurelog:v0.14.0
+        image: ghcr.io/seanmorley15/adventurelog:v0.14.0@sha256:9b375cba3ba49cca2d020c0b0b6932a3153d8e3dbc08075c1c9384bfd4797807
         ports:
         - name: http
           containerPort: 80

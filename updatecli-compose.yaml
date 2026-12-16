@@ -1,0 +1,5 @@
+# Entry point: `updatecli compose diff` (dry run) / `updatecli compose apply`.
+policies:
+  - name: kubernetes-homelab
+    config:
+      - updatecli/updatecli.d

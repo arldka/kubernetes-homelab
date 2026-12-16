@@ -1,0 +1,150 @@
+---
+# GitHub releases referenced by URL in a kustomization. `^` stays within the
+# deployed major; `>=` takes everything, for 0.x merged by hand.
+name: 'chore(deps): update flux'
+pipelineid: flux
+# {{ template "common" (dict "automerge" true) }}
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: clusters/homelab/flux-system/kustomization.yaml
+      key: $.resources[0]
+    transformers:
+      - findsubmatch:
+          pattern: /download/v(\d+\.\d+\.\d+)/
+          captureindex: 1
+  latest:
+    kind: githubrelease
+    dependson:
+      - current
+    spec:
+      owner: fluxcd
+      repository: flux2
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  url:
+    name: update flux
+    kind: file
+    scmid: default
+    sourceid: latest
+    spec:
+      file: clusters/homelab/flux-system/kustomization.yaml
+      matchpattern: /download/v\d+\.\d+\.\d+/
+    transformers:
+      - addprefix: /download/
+      - addsuffix: /
+---
+name: 'chore(deps): update csi-driver-nfs'
+pipelineid: csi-driver-nfs
+# {{ template "common" (dict "automerge" true) }}
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: infrastructure/controllers/csi-driver-nfs/kustomization.yaml
+      key: $.resources[0]
+    transformers:
+      - findsubmatch:
+          pattern: /deploy/v(\d+\.\d+\.\d+)/
+          captureindex: 1
+  latest:
+    kind: githubrelease
+    dependson:
+      - current
+    spec:
+      owner: kubernetes-csi
+      repository: csi-driver-nfs
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  url:
+    name: update csi-driver-nfs
+    kind: file
+    scmid: default
+    sourceid: latest
+    spec:
+      file: infrastructure/controllers/csi-driver-nfs/kustomization.yaml
+      matchpattern: /deploy/v\d+\.\d+\.\d+/
+    transformers:
+      - addprefix: /deploy/
+      - addsuffix: /
+---
+name: 'chore(deps): update metrics-server'
+pipelineid: metrics-server
+# {{ template "common" (dict "automerge" false) }}
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: monitoring/metrics-server/kustomization.yaml
+      key: $.resources[0]
+    transformers:
+      - findsubmatch:
+          pattern: /download/v(\d+\.\d+\.\d+)/
+          captureindex: 1
+  latest:
+    kind: githubrelease
+    dependson:
+      - current
+    spec:
+      owner: kubernetes-sigs
+      repository: metrics-server
+      versionfilter:
+        kind: semver
+        pattern: '>={{ source "current" }}'
+targets:
+  url:
+    name: update metrics-server
+    kind: file
+    scmid: default
+    sourceid: latest
+    spec:
+      file: monitoring/metrics-server/kustomization.yaml
+      matchpattern: /download/v\d+\.\d+\.\d+/
+    transformers:
+      - addprefix: /download/
+      - addsuffix: /
+---
+name: 'chore(deps): update victoria-metrics-operator'
+pipelineid: victoria-metrics-operator
+# {{ template "common" (dict "automerge" false) }}
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: infrastructure/controllers/victoria-metrics-operator/kustomization.yaml
+      key: $.resources[0]
+    transformers:
+      - findsubmatch:
+          pattern: /download/v(\d+\.\d+\.\d+)/
+          captureindex: 1
+  latest:
+    kind: githubrelease
+    dependson:
+      - current
+    spec:
+      owner: VictoriaMetrics
+      repository: operator
+      versionfilter:
+        kind: semver
+        pattern: '>={{ source "current" }}'
+targets:
+  url:
+    name: update victoria-metrics-operator
+    kind: file
+    scmid: default
+    sourceid: latest
+    spec:
+      file: infrastructure/controllers/victoria-metrics-operator/kustomization.yaml
+      matchpattern: /download/v\d+\.\d+\.\d+/
+    transformers:
+      - addprefix: /download/
+      - addsuffix: /

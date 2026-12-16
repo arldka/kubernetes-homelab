@@ -6,8 +6,7 @@ metadata:
 spec:
   image:
     repository: victoriametrics/victoria-metrics
-    # renovate: datasource=docker depName=victoriametrics/victoria-metrics
-    tag: v1.158.0
+    tag: v1.158.0@sha256:ba4d76cc1259e3cd11333778b303a9ba3e0929c7d6331888596abb056b31e4af
     pullPolicy: Always
   retentionPeriod: "30"
   removePvcAfterDelete: true

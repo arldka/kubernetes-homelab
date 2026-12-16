@@ -1,0 +1,82 @@
+---
+name: 'chore(deps): update victoria-metrics'
+pipelineid: victoria-metrics
+# {{ template "common" (dict "automerge" true) }}
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: monitoring/victoria-metrics/victoria-metrics.yaml
+      key: $.spec.image.tag
+    transformers:
+      - findsubmatch:
+          pattern: v(\d+\.\d+\.\d+)
+          captureindex: 1
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: victoriametrics/victoria-metrics
+      tagfilter: ^v\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+  digest:
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: victoriametrics/victoria-metrics
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update victoria-metrics
+    kind: yaml
+    scmid: default
+    sourceid: digest
+    spec:
+      file: monitoring/victoria-metrics/victoria-metrics.yaml
+      key: $.spec.image.tag
+---
+name: 'chore(deps): update victoria-logs'
+pipelineid: victoria-logs
+# {{ template "common" (dict "automerge" true) }}
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: monitoring/victoria-logs/victoria-logs.yaml
+      key: $.spec.image.tag
+    transformers:
+      - findsubmatch:
+          pattern: v(\d+\.\d+\.\d+)
+          captureindex: 1
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: victoriametrics/victoria-logs
+      tagfilter: ^v\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+  digest:
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: victoriametrics/victoria-logs
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update victoria-logs
+    kind: yaml
+    scmid: default
+    sourceid: digest
+    spec:
+      file: monitoring/victoria-logs/victoria-logs.yaml
+      key: $.spec.image.tag

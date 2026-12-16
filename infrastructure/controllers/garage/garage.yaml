@@ -7,8 +7,6 @@ metadata:
   labels:
     app.kubernetes.io/name: garage
     app.kubernetes.io/instance: garage
-    # renovate: datasource=docker depName=dxflrs/amd64_garage
-    app.kubernetes.io/version: "v2.6.0"
 ---
 # Source: garage/templates/configmap.yaml
 apiVersion: v1
@@ -62,8 +60,6 @@ metadata:
   labels:
     app.kubernetes.io/name: garage
     app.kubernetes.io/instance: garage
-    # renovate: datasource=docker depName=dxflrs/amd64_garage
-    app.kubernetes.io/version: "v2.6.0"
 rules:
 - apiGroups: ["apiextensions.k8s.io"]
   resources: ["customresourcedefinitions"]
@@ -81,8 +77,6 @@ metadata:
   labels:
     app.kubernetes.io/name: garage
     app.kubernetes.io/instance: garage
-    # renovate: datasource=docker depName=dxflrs/amd64_garage
-    app.kubernetes.io/version: "v2.6.0"
 subjects:
 - kind: ServiceAccount
   name: garage
@@ -100,8 +94,6 @@ metadata:
   labels:
     app.kubernetes.io/name: garage
     app.kubernetes.io/instance: garage
-    # renovate: datasource=docker depName=dxflrs/amd64_garage
-    app.kubernetes.io/version: "v2.6.0"
 spec:
   type: ClusterIP
   clusterIP: None
@@ -126,8 +118,6 @@ metadata:
   labels:
     app.kubernetes.io/name: garage
     app.kubernetes.io/instance: garage
-    # renovate: datasource=docker depName=dxflrs/amd64_garage
-    app.kubernetes.io/version: "v2.6.0"
 spec:
   type: ClusterIP
   ports:
@@ -151,8 +141,6 @@ metadata:
   labels:
     app.kubernetes.io/name: garage
     app.kubernetes.io/instance: garage
-    # renovate: datasource=docker depName=dxflrs/amd64_garage
-    app.kubernetes.io/version: "v2.6.0"
 spec:
   selector:
     matchLabels:
@@ -168,8 +156,6 @@ spec:
       labels:
         app.kubernetes.io/name: garage
         app.kubernetes.io/instance: garage
-        # renovate: datasource=docker depName=dxflrs/amd64_garage
-        app.kubernetes.io/version: "v2.6.0"
     spec:
       serviceAccountName: garage
       securityContext:
@@ -183,7 +169,7 @@ spec:
       initContainers:
         # Copies garage.toml from configmap to temporary etc volume and replaces RPC secret placeholder
         - name: garage-init
-          image: "busybox:stable"
+          image: busybox:stable@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
           imagePullPolicy: IfNotPresent
           command: ["sh", "-c", "sed \"s/__RPC_SECRET_REPLACE__/$RPC_SECRET/\" /mnt/garage.toml > /mnt/etc/garage.toml"]
           env:
@@ -212,7 +198,7 @@ spec:
               - ALL
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
-          image: "dxflrs/amd64_garage:v2.6.0"
+          image: dxflrs/amd64_garage:v2.6.0@sha256:353a3f29291482faa51ef34de76508e0df448d37842eeeef5f0b69a5f9274eb3
           imagePullPolicy: IfNotPresent
           command:
             - /garage
@@ -246,7 +232,7 @@ spec:
   - metadata:
       name: meta
     spec:
-      accessModes: [ "ReadWriteOnce" ]
+      accessModes: ["ReadWriteOnce"]
       storageClassName: "nfs-csi"
       resources:
         requests:
@@ -254,7 +240,7 @@ spec:
   - metadata:
       name: data
     spec:
-      accessModes: [ "ReadWriteOnce" ]
+      accessModes: ["ReadWriteOnce"]
       storageClassName: "nfs-csi"
       resources:
         requests:

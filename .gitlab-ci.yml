@@ -1,26 +1,56 @@
 stages:
 - test
 - secret-detection
-- renovate
+- updatecli
 secret_detection:
   stage: secret-detection
 include:
 - template: Security/Secret-Detection.gitlab-ci.yml
 
-renovate:
-  stage: renovate
+# Gates automerge: every kustomize root must still build, remote URLs included.
+kustomize:
+  stage: test
   image:
-    name: ghcr.io/renovatebot/renovate:latest
+    name: ghcr.io/fluxcd/flux-cli:v2.10.2@sha256:93ea80c999baa0638323fda24a74780ec74ae28c2866f8a1c8dfb39d0466122f
     entrypoint: [""]
-  variables:
-    RENOVATE_PLATFORM: gitlab
-    RENOVATE_ENDPOINT: $CI_API_V4_URL
-    RENOVATE_REPOSITORIES: $CI_PROJECT_PATH
-    RENOVATE_GIT_AUTHOR: "Renovate Bot <renovate@noreply.gitlab.com>"
-    LOG_LEVEL: info
   script:
-    - renovate
+    - |
+      for dir in clusters/homelab/flux-system infrastructure/controllers infrastructure/configs monitoring apps/homelab; do
+        echo "== $dir"
+        kubectl kustomize "$dir" > /dev/null
+      done
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+
+.updatecli:
+  image:
+    name: ghcr.io/updatecli/updatecli:v0.127.0@sha256:2dcceac5c39339e094c5943c9570509f833aa98502cadaf3fd5c6e232ce1e0f6
+    entrypoint: [""]
   needs: []
+
+updatecli-validate:
+  extends: .updatecli
+  stage: test
+  script:
+    - updatecli compose validate
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+      changes:
+        - updatecli-compose.yaml
+        - updatecli/**/*
+        - .gitlab-ci.yml
+
+updatecli-apply:
+  extends: .updatecli
+  stage: updatecli
+  script:
+    # Without a token, GitHub sources stall on the rate limit instead of failing.
+    - test -n "$GITHUB_TOKEN" && test -n "$UPDATECLI_GITLAB_TOKEN"
+    # updatecli skips a dependency whose lookup failed and still exits 0. The other
+    # updates go through, then the job fails so that the problem is noticed.
+    - set -o pipefail
+    - updatecli compose apply 2>&1 | tee updatecli.log
+    - if grep -B3 -A2 "Something went wrong" updatecli.log; then exit 1; fi
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
     - if: $CI_PIPELINE_SOURCE == "web"

@@ -1,0 +1,70 @@
+---
+# CNPG operand images, held on PostgreSQL 17. Never automerged: extension
+# upgrades need a manual ALTER EXTENSION.
+name: 'chore(deps): update adventurelog-postgres'
+pipelineid: adventurelog-postgres-update
+# {{ template "common" (dict "automerge" false "note" "Run ALTER EXTENSION ... UPDATE after merging if an extension version changed.") }}
+sources:
+  latest:
+    name: latest adventurelog-postgres image
+    kind: dockerimage
+    spec:
+      image: ghcr.io/cloudnative-pg/postgis
+      tagfilter: ^17-(\d+\.\d+)-system-trixie$
+      versionfilter:
+        kind: regex/semver
+        regex: ^17-(\d+\.\d+)-system-trixie$
+        pattern: '*'
+  digest:
+    name: digest of the adventurelog-postgres image
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: ghcr.io/cloudnative-pg/postgis
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update adventurelog-postgres
+    kind: yaml
+    scmid: default
+    sourceid: digest
+    spec:
+      file: apps/base/adventurelog/postgres.yaml
+      key: $.spec.imageName
+    transformers:
+      - addprefix: 'ghcr.io/cloudnative-pg/postgis:'
+---
+name: 'chore(deps): update immich-postgres'
+pipelineid: immich-postgres-update
+# {{ template "common" (dict "automerge" false "note" "Run ALTER EXTENSION ... UPDATE after merging if an extension version changed.") }}
+sources:
+  latest:
+    name: latest immich-postgres image
+    kind: dockerimage
+    spec:
+      image: ghcr.io/immich-app/postgres
+      tagfilter: ^17-vectorchord(\d+\.\d+\.\d+)-pgvector\d+\.\d+\.\d+$
+      versionfilter:
+        kind: regex/semver
+        regex: ^17-vectorchord(\d+\.\d+\.\d+)-pgvector\d+\.\d+\.\d+$
+        pattern: '*'
+  digest:
+    name: digest of the immich-postgres image
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: ghcr.io/immich-app/postgres
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update immich-postgres
+    kind: yaml
+    scmid: default
+    sourceid: digest
+    spec:
+      file: apps/base/immich/postgres.yaml
+      key: $.spec.imageName
+    transformers:
+      - addprefix: 'ghcr.io/immich-app/postgres:'

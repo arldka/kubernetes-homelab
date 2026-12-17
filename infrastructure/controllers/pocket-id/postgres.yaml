@@ -1,13 +1,13 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
-  name: pocketid-pg
+  name: pocket-id-pg
 spec:
   instances: 2
   bootstrap:
     initdb:
-      database: pocketid
-      owner: pocketid
+      database: pocket-id
+      owner: pocket-id
   storage:
     size: 5Gi
   resources:

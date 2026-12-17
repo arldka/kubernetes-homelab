@@ -8,6 +8,7 @@ resources:
 - garage
 - grafana-operator
 - longhorn
+- pocket-id
 - prometheus-operator-crds
 - tailscale
 - victoria-metrics-operator

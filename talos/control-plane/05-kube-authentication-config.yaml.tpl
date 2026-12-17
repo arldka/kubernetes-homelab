@@ -10,7 +10,8 @@ configuration:
   jwt:
     - issuer:
         url: "https://id.arldka.cloud"
-        audiences: {{ .Data.oidcClientId }}}
+        audiences:
+          - {{ .Data.oidcClientId }}
       claimMappings:
         username:
           claim: email

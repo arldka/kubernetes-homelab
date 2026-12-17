@@ -9,7 +9,7 @@ spec:
     kind: OCIRepository
     name: pocket-id
   values:
-    appUrl: 'id.arldka.cloud'
+    appUrl: 'https://id.arldka.cloud'
     existingSecret: pocket-id-secret
     extraEnv:
       - name: DB_CONNECTION_STRING

@@ -1,0 +1,19 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: pocketid
+  namespace: pocketid
+spec:
+  interval: 10m
+  chartRef:
+    kind: OCIRepository
+    name: pocketid
+  values:
+    appUrl: 'id.arldka.cloud'
+    existingSecret: pocketid-secret
+    extraEnv:
+      - name: DB_CONNECTION_STRING
+        valueFrom:
+          secretKeyref:
+            name: pocketid-pg-app
+            key: uri

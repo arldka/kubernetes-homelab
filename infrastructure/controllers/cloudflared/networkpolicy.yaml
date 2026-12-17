@@ -60,3 +60,26 @@ spec:
           port: 7844
         - protocol: TCP
           port: 7844
+---
+# Origin traffic: the pocket-id pods (pocket-id.pocket-id.svc:1411).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-pocket-id-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: cloudflared
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: pocket-id
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: pocket-id
+      ports:
+        - protocol: TCP
+          port: 1411

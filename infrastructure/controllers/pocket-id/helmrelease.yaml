@@ -11,6 +11,12 @@ spec:
   values:
     appUrl: 'https://id.arldka.cloud'
     existingSecret: pocket-id-secret
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
     extraEnv:
       - name: DB_CONNECTION_STRING
         valueFrom:

@@ -19,6 +19,16 @@ spec:
           existingClaim: immich-library
     valkey:
       enabled: true
+      controllers:
+        main:
+          containers:
+            main:
+              resources:
+                requests:
+                  cpu: 20m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
     server:
       ingress:
         main:
@@ -38,6 +48,12 @@ spec:
         main:
           containers:
             main:
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 1Gi
+                limits:
+                  memory: 4Gi
               image:
                 tag: v3.4.3@sha256:28d427a66d98fd2812211fb596639eab213d3450472b458601cf8de8d2e81440
               env:

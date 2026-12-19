@@ -221,7 +221,11 @@ spec:
               mountPath: /etc/garage.toml
               subPath: garage.toml
           resources:
-            {}
+            requests:
+              cpu: 20m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
       volumes:
         - name: configmap
           configMap:

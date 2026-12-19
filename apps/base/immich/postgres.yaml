@@ -5,7 +5,7 @@ metadata:
   namespace: immich
 spec:
   instances: 1
-  imageName: ghcr.io/immich-app/postgres:17-vectorchord1.5.0-pgvector0.8.7@sha256:c8537610385d10e87bddd367676728886f200963e54aad0d2f6335bb5caa3a06
+  imageName: ghcr.io/immich-app/postgres:17-vectorchord1.5.0-pgvector0.8.7@sha256:2da8a0f935d6193df18e05f55ecf56f1c2b5bb9b0e529be4e0f4bb38a5865556
   # Debian-based postgres image: postgres user is 999, not CNPG's default 26
   postgresUID: 999
   postgresGID: 999

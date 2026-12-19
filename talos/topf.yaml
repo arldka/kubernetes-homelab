@@ -1,6 +1,6 @@
 clusterName: homelab
 clusterEndpoint: https://talos-1.tail58a1f.ts.net:6443
-kubernetesVersion: 1.37.4
+kubernetesVersion: 1.38.0
 platform: metal
 talosVersion: 1.14.8
 data:

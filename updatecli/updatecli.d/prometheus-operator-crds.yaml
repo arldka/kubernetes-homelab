@@ -1,0 +1,41 @@
+# OCIRepository chart. Stays on the deployed major: a new major is bumped by hand.
+name: prometheus-operator-crds
+pipelineid: prometheus-operator-crds
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update prometheus-operator-crds chart'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: infrastructure/controllers/prometheus-operator-crds/ocirepo.yaml
+      key: $.spec.ref.tag
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: ghcr.io/prometheus-community/charts/prometheus-operator-crds
+      tagfilter: ^\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  tag:
+    name: update prometheus-operator-crds
+    kind: yaml
+    scmid: default
+    sourceid: latest
+    spec:
+      file: infrastructure/controllers/prometheus-operator-crds/ocirepo.yaml
+      key: $.spec.ref.tag

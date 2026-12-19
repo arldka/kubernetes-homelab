@@ -1,0 +1,42 @@
+# HelmRelease chart from a HelmRepository. Stays on the deployed major: a new
+# major is bumped by hand.
+name: longhorn
+pipelineid: longhorn
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update longhorn chart'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: infrastructure/controllers/longhorn/helmrelease.yaml
+      key: $.spec.chart.spec.version
+  latest:
+    kind: helmchart
+    dependson:
+      - current
+    spec:
+      url: https://charts.longhorn.io
+      name: longhorn
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  version:
+    name: update longhorn
+    kind: yaml
+    scmid: default
+    sourceid: latest
+    spec:
+      file: infrastructure/controllers/longhorn/helmrelease.yaml
+      key: $.spec.chart.spec.version

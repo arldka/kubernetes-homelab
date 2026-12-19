@@ -1,0 +1,66 @@
+# One merge request at a time: the newest patch of the next minor if it exists,
+# otherwise the newest patch of the deployed minor. Never automerged: merging
+# does not upgrade the cluster, `topf upgrade` does.
+name: talos
+pipelineid: talos
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update talos'
+    spec:
+      automerge: false
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+      body: Run `topf upgrade` after merging.
+sources:
+  currentMinor:
+    name: deployed minor of talos
+    kind: yaml
+    scmid: default
+    spec:
+      file: talos/topf.yaml
+      key: $.talosVersion
+    transformers:
+      - findsubmatch:
+          pattern: ^(\d+\.\d+)
+          captureindex: 1
+      - addprefix: '~'
+  nextMinor:
+    name: next minor of talos
+    kind: yaml
+    scmid: default
+    spec:
+      file: talos/topf.yaml
+      key: $.talosVersion
+    transformers:
+      - semverinc: minor
+      - findsubmatch:
+          pattern: ^(\d+\.\d+)
+          captureindex: 1
+      - addprefix: '~'
+  latest:
+    name: latest talos release
+    kind: githubrelease
+    dependson:
+      - currentMinor
+      - nextMinor
+    spec:
+      owner: siderolabs
+      repository: talos
+      versionfilter:
+        kind: semver
+        pattern: '{{ source "currentMinor" }} || {{ source "nextMinor" }}'
+    transformers:
+      - trimprefix: v
+targets:
+  version:
+    name: update talos
+    kind: yaml
+    scmid: default
+    sourceid: latest
+    spec:
+      file: talos/topf.yaml
+      key: $.talosVersion

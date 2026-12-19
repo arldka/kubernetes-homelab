@@ -1,0 +1,56 @@
+# Stays on the deployed major: a new major is bumped by hand.
+name: valkey
+pipelineid: valkey
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update valkey'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: apps/base/paperless/valkey.yaml
+      documentindex: 0
+      key: $.spec.template.spec.containers[0].image
+    transformers:
+      - findsubmatch:
+          pattern: ':(\d+\.\d+\.\d+)@'
+          captureindex: 1
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: valkey/valkey
+      tagfilter: ^\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+  digest:
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: valkey/valkey
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update valkey
+    kind: yaml
+    scmid: default
+    sourceid: digest
+    spec:
+      file: apps/base/paperless/valkey.yaml
+      documentindex: 0
+      key: $.spec.template.spec.containers[0].image
+    transformers:
+      - addprefix: 'docker.io/valkey/valkey:'

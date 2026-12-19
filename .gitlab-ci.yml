@@ -43,6 +43,10 @@ updatecli-validate:
 updatecli-apply:
   extends: .updatecli
   stage: updatecli
+  # Receives the variables scoped to this environment, without recording a deployment.
+  environment:
+    name: updatecli
+    action: access
   script:
     # Without a token, GitHub sources stall on the rate limit instead of failing.
     - test -n "$GITHUB_TOKEN" && test -n "$UPDATECLI_GITLAB_TOKEN"

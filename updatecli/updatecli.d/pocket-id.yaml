@@ -1,0 +1,41 @@
+# OCIRepository chart. Stays on the deployed major: a new major is bumped by hand.
+name: pocket-id
+pipelineid: pocket-id
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update pocket-id chart'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: infrastructure/controllers/pocket-id/ocirepo.yaml
+      key: $.spec.ref.tag
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: ghcr.io/pocket-id/charts/pocket-id
+      tagfilter: ^\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  tag:
+    name: update pocket-id
+    kind: yaml
+    scmid: default
+    sourceid: latest
+    spec:
+      file: infrastructure/controllers/pocket-id/ocirepo.yaml
+      key: $.spec.ref.tag

@@ -1,0 +1,43 @@
+# Calendar versions (2026.12.2): a new major is only a new year, so take everything.
+name: cloudflared
+pipelineid: cloudflared
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update cloudflared'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  latest:
+    kind: dockerimage
+    spec:
+      image: cloudflare/cloudflared
+      tagfilter: ^\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '*'
+  digest:
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: cloudflare/cloudflared
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update cloudflared
+    kind: yaml
+    scmid: default
+    sourceid: digest
+    spec:
+      file: infrastructure/controllers/cloudflared/deployment.yaml
+      documentindex: 0
+      key: $.spec.template.spec.containers[0].image
+    transformers:
+      - addprefix: 'docker.io/cloudflare/cloudflared:'

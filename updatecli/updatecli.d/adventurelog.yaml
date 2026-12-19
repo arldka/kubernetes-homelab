@@ -1,0 +1,56 @@
+# 0.x: `^0.14.0` means 0.14.x only, so a new minor is bumped by hand.
+name: adventurelog
+pipelineid: adventurelog
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update adventurelog'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: apps/base/adventurelog/deployment.yaml
+      documentindex: 0
+      key: $.spec.template.spec.containers[0].image
+    transformers:
+      - findsubmatch:
+          pattern: ':v(\d+\.\d+\.\d+)@'
+          captureindex: 1
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: ghcr.io/seanmorley15/adventurelog
+      tagfilter: ^v\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+  digest:
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: ghcr.io/seanmorley15/adventurelog
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update adventurelog
+    kind: yaml
+    scmid: default
+    sourceid: digest
+    spec:
+      file: apps/base/adventurelog/deployment.yaml
+      documentindex: 0
+      key: $.spec.template.spec.containers[0].image
+    transformers:
+      - addprefix: 'ghcr.io/seanmorley15/adventurelog:'

@@ -1,4 +1,8 @@
 # Entry point: `updatecli compose diff` (dry run) / `updatecli compose apply`.
+# One manifest per component in updatecli/updatecli.d/, see README.md.
+name: kubernetes-homelab
+values:
+  - updatecli/values.yaml
 policies:
   - name: kubernetes-homelab
     config:

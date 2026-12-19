@@ -1,0 +1,44 @@
+# CNPG operand image, held on PostgreSQL 17. Never automerged: extension
+# upgrades need a manual ALTER EXTENSION.
+name: adventurelog-postgres
+pipelineid: adventurelog-postgres
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update adventurelog-postgres'
+    spec:
+      automerge: false
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+      body: Run ALTER EXTENSION ... UPDATE after merging if an extension version changed.
+sources:
+  latest:
+    kind: dockerimage
+    spec:
+      image: ghcr.io/cloudnative-pg/postgis
+      tagfilter: ^17-(\d+\.\d+)-system-trixie$
+      versionfilter:
+        kind: regex/semver
+        regex: ^17-(\d+\.\d+)-system-trixie$
+        pattern: '*'
+  digest:
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: ghcr.io/cloudnative-pg/postgis
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update adventurelog-postgres
+    kind: yaml
+    scmid: default
+    sourceid: digest
+    spec:
+      file: apps/base/adventurelog/postgres.yaml
+      key: $.spec.imageName
+    transformers:
+      - addprefix: 'ghcr.io/cloudnative-pg/postgis:'

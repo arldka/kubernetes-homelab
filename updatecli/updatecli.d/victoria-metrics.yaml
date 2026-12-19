@@ -1,0 +1,52 @@
+# Stays on the deployed major: a new major is bumped by hand.
+name: victoria-metrics
+pipelineid: victoria-metrics
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update victoria-metrics'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: monitoring/victoria-metrics/victoria-metrics.yaml
+      key: $.spec.image.tag
+    transformers:
+      - findsubmatch:
+          pattern: v(\d+\.\d+\.\d+)
+          captureindex: 1
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: victoriametrics/victoria-metrics
+      tagfilter: ^v\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+  digest:
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: victoriametrics/victoria-metrics
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update victoria-metrics
+    kind: yaml
+    scmid: default
+    sourceid: digest
+    spec:
+      file: monitoring/victoria-metrics/victoria-metrics.yaml
+      key: $.spec.image.tag

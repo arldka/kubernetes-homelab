@@ -1,0 +1,48 @@
+# GitHub release referenced by URL in a kustomization. Stays on the deployed major: a new major is bumped by hand.
+name: flux
+pipelineid: flux
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update flux'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: clusters/homelab/flux-system/kustomization.yaml
+      key: $.resources[0]
+    transformers:
+      - findsubmatch:
+          pattern: /download/v(\d+\.\d+\.\d+)/
+          captureindex: 1
+  latest:
+    kind: githubrelease
+    dependson:
+      - current
+    spec:
+      owner: fluxcd
+      repository: flux2
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  url:
+    name: update flux
+    kind: file
+    scmid: default
+    sourceid: latest
+    spec:
+      file: clusters/homelab/flux-system/kustomization.yaml
+      matchpattern: /download/v[0-9]+\.[0-9]+\.[0-9]+/
+    transformers:
+      - addprefix: /download/
+      - addsuffix: /

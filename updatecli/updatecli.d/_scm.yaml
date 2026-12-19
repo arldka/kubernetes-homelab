@@ -1,0 +1,17 @@
+# Partial: updatecli prepends every `_*.yaml` file of this directory to each
+# manifest before templating, so `scmid: default` resolves in all of them.
+scms:
+  default:
+    kind: gitlab
+    spec:
+      owner: '{{ .scm.owner }}'
+      repository: '{{ .scm.repository }}'
+      branch: '{{ .scm.branch }}'
+      username: oauth2
+      # `env`, not `requiredEnv`: `compose validate` runs without the token. The
+      # apply job checks that it is set.
+      token: '{{ env "UPDATECLI_GITLAB_TOKEN" }}'
+      commitmessage:
+        type: chore
+        scope: deps
+        hidecredit: true

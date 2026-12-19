@@ -1,0 +1,41 @@
+# OCIRepository chart. Stays on the deployed major: a new major is bumped by hand.
+name: kube-state-metrics
+pipelineid: kube-state-metrics
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update kube-state-metrics chart'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: monitoring/kube-state-metrics/ocirepo.yaml
+      key: $.spec.ref.tag
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: ghcr.io/prometheus-community/charts/kube-state-metrics
+      tagfilter: ^\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  tag:
+    name: update kube-state-metrics
+    kind: yaml
+    scmid: default
+    sourceid: latest
+    spec:
+      file: monitoring/kube-state-metrics/ocirepo.yaml
+      key: $.spec.ref.tag

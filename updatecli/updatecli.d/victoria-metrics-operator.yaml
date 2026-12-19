@@ -1,0 +1,48 @@
+# GitHub release referenced by URL in a kustomization. 0.x: `^0.76.0` means 0.76.x only, a new minor is bumped by hand.
+name: victoria-metrics-operator
+pipelineid: victoria-metrics-operator
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update victoria-metrics-operator'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: infrastructure/controllers/victoria-metrics-operator/kustomization.yaml
+      key: $.resources[0]
+    transformers:
+      - findsubmatch:
+          pattern: /download/v(\d+\.\d+\.\d+)/
+          captureindex: 1
+  latest:
+    kind: githubrelease
+    dependson:
+      - current
+    spec:
+      owner: VictoriaMetrics
+      repository: operator
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  url:
+    name: update victoria-metrics-operator
+    kind: file
+    scmid: default
+    sourceid: latest
+    spec:
+      file: infrastructure/controllers/victoria-metrics-operator/kustomization.yaml
+      matchpattern: /download/v[0-9]+\.[0-9]+\.[0-9]+/
+    transformers:
+      - addprefix: /download/
+      - addsuffix: /

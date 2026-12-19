@@ -1,0 +1,48 @@
+# GitHub release referenced by URL in a kustomization. Stays on the deployed major: a new major is bumped by hand.
+name: csi-driver-nfs
+pipelineid: csi-driver-nfs
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update csi-driver-nfs'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: infrastructure/controllers/csi-driver-nfs/kustomization.yaml
+      key: $.resources[0]
+    transformers:
+      - findsubmatch:
+          pattern: /deploy/v(\d+\.\d+\.\d+)/
+          captureindex: 1
+  latest:
+    kind: githubrelease
+    dependson:
+      - current
+    spec:
+      owner: kubernetes-csi
+      repository: csi-driver-nfs
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  url:
+    name: update csi-driver-nfs
+    kind: file
+    scmid: default
+    sourceid: latest
+    spec:
+      file: infrastructure/controllers/csi-driver-nfs/kustomization.yaml
+      matchpattern: /deploy/v[0-9]+\.[0-9]+\.[0-9]+/
+    transformers:
+      - addprefix: /deploy/
+      - addsuffix: /

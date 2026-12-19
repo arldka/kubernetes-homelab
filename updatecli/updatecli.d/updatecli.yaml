@@ -1,0 +1,42 @@
+# updatecli image of the pipeline itself in .gitlab-ci.yml. It is 0.x and holds
+# the GitLab write token, so it is merged by hand and takes every release.
+name: updatecli
+pipelineid: updatecli
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update updatecli'
+    spec:
+      automerge: false
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+sources:
+  latest:
+    kind: dockerimage
+    spec:
+      image: ghcr.io/updatecli/updatecli
+      tagfilter: ^v\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '*'
+  digest:
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: ghcr.io/updatecli/updatecli
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update updatecli
+    kind: file
+    scmid: default
+    sourceid: digest
+    spec:
+      file: .gitlab-ci.yml
+      matchpattern: 'ghcr.io/updatecli/updatecli:v[0-9]+\.[0-9]+\.[0-9]+@sha256:[0-9a-f]+'
+    transformers:
+      - addprefix: 'ghcr.io/updatecli/updatecli:'

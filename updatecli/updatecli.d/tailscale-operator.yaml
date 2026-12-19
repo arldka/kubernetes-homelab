@@ -1,0 +1,42 @@
+# HelmRelease chart from a HelmRepository. Stays on the deployed major: a new
+# major is bumped by hand.
+name: tailscale-operator
+pipelineid: tailscale-operator
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update tailscale-operator chart'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: infrastructure/controllers/tailscale/helmrelease.yaml
+      key: $.spec.chart.spec.version
+  latest:
+    kind: helmchart
+    dependson:
+      - current
+    spec:
+      url: https://pkgs.tailscale.com/helmcharts
+      name: tailscale-operator
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  version:
+    name: update tailscale-operator
+    kind: yaml
+    scmid: default
+    sourceid: latest
+    spec:
+      file: infrastructure/controllers/tailscale/helmrelease.yaml
+      key: $.spec.chart.spec.version

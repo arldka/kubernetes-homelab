@@ -4,6 +4,10 @@ metadata:
   name: immich
   namespace: immich
 spec:
+  install:
+    disableSchemaValidation: true
+  upgrade:
+    disableSchemaValidation: true
   interval: 10m
   chartRef:
     kind: OCIRepository

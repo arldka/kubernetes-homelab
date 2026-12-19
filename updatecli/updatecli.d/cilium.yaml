@@ -1,0 +1,41 @@
+# OCIRepository chart. Stays on the deployed major: a new major is bumped by hand.
+name: cilium
+pipelineid: cilium
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update cilium chart'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: infrastructure/controllers/cilium/ocirepo.yaml
+      key: $.spec.ref.tag
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: quay.io/cilium/charts/cilium
+      tagfilter: ^\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  tag:
+    name: update cilium
+    kind: yaml
+    scmid: default
+    sourceid: latest
+    spec:
+      file: infrastructure/controllers/cilium/ocirepo.yaml
+      key: $.spec.ref.tag

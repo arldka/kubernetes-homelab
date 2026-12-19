@@ -1,30 +1,28 @@
----
 # Chart and app ship in one merge request, majors included. Never automerged:
 # releases often need manual migration steps.
-name: 'chore(deps): update immich'
+name: immich
 pipelineid: immich
-# {{ template "common" (dict "automerge" false "note" "Read the immich release notes before merging.") }}
-sources:
-  currentApp:
-    kind: yaml
+actions:
+  default:
+    kind: gitlab/mergerequest
     scmid: default
+    title: 'chore(deps): update immich'
     spec:
-      file: apps/base/immich/helmrelease.yaml
-      key: $.spec.values.server.controllers.main.containers.main.image.tag
-    transformers:
-      - findsubmatch:
-          pattern: ^v(\d+\.\d+\.\d+)
-          captureindex: 1
+      automerge: false
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+      body: Read the immich release notes before merging.
+sources:
   app:
     kind: dockerimage
-    dependson:
-      - currentApp
     spec:
       image: ghcr.io/immich-app/immich-server
       tagfilter: ^v\d+\.\d+\.\d+$
       versionfilter:
         kind: semver
-        pattern: '>={{ source "currentApp" }}'
+        pattern: '*'
   appDigest:
     kind: dockerdigest
     dependson:
@@ -32,22 +30,14 @@ sources:
     spec:
       image: ghcr.io/immich-app/immich-server
       tag: '{{ source "app" }}'
-  currentChart:
-    kind: yaml
-    scmid: default
-    spec:
-      file: apps/base/immich/ocirepo.yaml
-      key: $.spec.ref.tag
   chart:
     kind: dockerimage
-    dependson:
-      - currentChart
     spec:
       image: ghcr.io/immich-app/immich-charts/immich
       tagfilter: ^\d+\.\d+\.\d+$
       versionfilter:
         kind: semver
-        pattern: '>={{ source "currentChart" }}'
+        pattern: '*'
 targets:
   app:
     name: update immich app

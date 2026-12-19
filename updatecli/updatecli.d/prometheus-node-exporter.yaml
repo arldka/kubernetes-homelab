@@ -1,0 +1,41 @@
+# OCIRepository chart. Stays on the deployed major: a new major is bumped by hand.
+name: prometheus-node-exporter
+pipelineid: prometheus-node-exporter
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update prometheus-node-exporter chart'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: monitoring/prometheus-node-exporter/ocirepo.yaml
+      key: $.spec.ref.tag
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: ghcr.io/prometheus-community/charts/prometheus-node-exporter
+      tagfilter: ^\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  tag:
+    name: update prometheus-node-exporter
+    kind: yaml
+    scmid: default
+    sourceid: latest
+    spec:
+      file: monitoring/prometheus-node-exporter/ocirepo.yaml
+      key: $.spec.ref.tag

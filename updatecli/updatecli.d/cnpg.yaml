@@ -1,12 +1,23 @@
----
-# The URL carries the minor (release-X.Y) and the full version (cnpg-X.Y.Z).
-# Patches automerge; minors change CRDs and are merged by hand.
-name: 'chore(deps): update cnpg'
-pipelineid: cnpg-patch
-# {{ template "common" (dict "automerge" true) }}
+# One merge request at a time: the newest patch of the next minor if it exists,
+# otherwise the newest patch of the deployed minor. Never automerged: minors
+# change CRDs. The URL carries both the minor (release-X.Y) and the full
+# version (cnpg-X.Y.Z), so there are two targets.
+name: cnpg
+pipelineid: cnpg
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update cnpg'
+    spec:
+      automerge: false
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
 sources:
-  current:
-    name: current cnpg version
+  currentMinor:
+    name: deployed minor of cnpg
     kind: yaml
     scmid: default
     spec:
@@ -14,69 +25,11 @@ sources:
       key: $.resources[0]
     transformers:
       - findsubmatch:
-          pattern: cnpg-(\d+\.\d+\.\d+)\.yaml
-          captureindex: 1
-      - findsubmatch:
-          pattern: ^(\d+\.\d+)
+          pattern: cnpg-(\d+\.\d+)\.\d+\.yaml
           captureindex: 1
       - addprefix: '~'
-  latest:
-    name: latest cnpg release
-    kind: githubrelease
-    dependson:
-      - current
-    spec:
-      owner: cloudnative-pg
-      repository: cloudnative-pg
-      versionfilter:
-        kind: semver
-        pattern: '{{ source "current" }}'
-    transformers:
-      - trimprefix: v
-targets:
-  branch:
-    name: update cnpg release branch
-    kind: file
-    scmid: default
-    sourceid: latest
-    spec:
-      file: infrastructure/controllers/cnpg/kustomization.yaml
-      matchpattern: /release-\d+\.\d+/
-    transformers:
-      - findsubmatch:
-          pattern: ^(\d+\.\d+)
-          captureindex: 1
-      - addprefix: /release-
-      - addsuffix: /
-  manifest:
-    name: update cnpg manifest
-    kind: file
-    scmid: default
-    sourceid: latest
-    spec:
-      file: infrastructure/controllers/cnpg/kustomization.yaml
-      matchpattern: cnpg-\d+\.\d+\.\d+\.yaml
-    transformers:
-      - addprefix: cnpg-
-      - addsuffix: .yaml
----
-name: 'chore(deps): update cnpg (minor)'
-pipelineid: cnpg-minor
-# {{ template "common" (dict "automerge" false "label" "minor") }}
-sources:
-  current:
-    name: current cnpg version
-    kind: yaml
-    scmid: default
-    spec:
-      file: infrastructure/controllers/cnpg/kustomization.yaml
-      key: $.resources[0]
-    transformers:
-      - findsubmatch:
-          pattern: cnpg-(\d+\.\d+\.\d+)\.yaml
-          captureindex: 1
-  next:
-    name: next minor of cnpg version
+  nextMinor:
+    name: next minor of cnpg
     kind: yaml
     scmid: default
     spec:
@@ -95,15 +48,14 @@ sources:
     name: latest cnpg release
     kind: githubrelease
     dependson:
-      - current
-      - next
+      - currentMinor
+      - nextMinor
     spec:
       owner: cloudnative-pg
       repository: cloudnative-pg
       versionfilter:
         kind: semver
-        # The deployed version also matches, so finding no newer minor is not an error.
-        pattern: '={{ source "current" }} || {{ source "next" }}'
+        pattern: '{{ source "currentMinor" }} || {{ source "nextMinor" }}'
     transformers:
       - trimprefix: v
 targets:
@@ -114,7 +66,7 @@ targets:
     sourceid: latest
     spec:
       file: infrastructure/controllers/cnpg/kustomization.yaml
-      matchpattern: /release-\d+\.\d+/
+      matchpattern: /release-[0-9]+\.[0-9]+/
     transformers:
       - findsubmatch:
           pattern: ^(\d+\.\d+)
@@ -128,7 +80,7 @@ targets:
     sourceid: latest
     spec:
       file: infrastructure/controllers/cnpg/kustomization.yaml
-      matchpattern: cnpg-\d+\.\d+\.\d+\.yaml
+      matchpattern: cnpg-[0-9]+\.[0-9]+\.[0-9]+\.yaml
     transformers:
       - addprefix: cnpg-
       - addsuffix: .yaml

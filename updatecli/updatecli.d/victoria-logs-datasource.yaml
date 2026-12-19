@@ -1,0 +1,44 @@
+# Grafana plugin installed by the GrafanaDatasource. Stays on the deployed
+# minor: 0.x, a new minor is bumped by hand.
+name: victoria-logs-datasource
+pipelineid: victoria-logs-datasource
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update victoria-logs-datasource'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: monitoring/victoria-logs/datasource.yaml
+      key: $.spec.plugins[0].version
+  latest:
+    kind: githubrelease
+    dependson:
+      - current
+    spec:
+      owner: VictoriaMetrics
+      repository: victorialogs-datasource
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+    transformers:
+      - trimprefix: v
+targets:
+  version:
+    name: update victoria-logs-datasource
+    kind: yaml
+    scmid: default
+    sourceid: latest
+    spec:
+      file: monitoring/victoria-logs/datasource.yaml
+      key: $.spec.plugins[0].version

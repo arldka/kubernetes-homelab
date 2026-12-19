@@ -1,0 +1,44 @@
+# OCIRepository kustomize artifact, tags carry a v. Stays on the deployed major:
+# a new major is bumped by hand.
+name: grafana-operator
+pipelineid: grafana-operator
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update grafana-operator'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: infrastructure/controllers/grafana-operator/ocirepo.yaml
+      key: $.spec.ref.tag
+    transformers:
+      - trimprefix: 'v'
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: ghcr.io/grafana/kustomize/grafana-operator
+      tagfilter: ^v\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  tag:
+    name: update grafana-operator
+    kind: yaml
+    scmid: default
+    sourceid: latest
+    spec:
+      file: infrastructure/controllers/grafana-operator/ocirepo.yaml
+      key: $.spec.ref.tag

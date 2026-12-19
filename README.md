@@ -33,7 +33,7 @@ GitOps repository for a two-node Talos Linux homelab cluster. Talos machine conf
 ├── monitoring/             # VictoriaMetrics, VictoriaLogs, Grafana, exporters
 ├── apps/homelab/           # applications (media server, from its own Git repo)
 ├── .sops.yaml              # SOPS creation rules
-├── updatecli/              # dependency updates, manifests for updatecli
+├── updatecli/              # dependency updates: one manifest per component
 ├── updatecli-compose.yaml  # updatecli entry point
 └── .gitlab-ci.yml          # secret detection, kustomize build, updatecli
 ```
@@ -72,64 +72,37 @@ Never commit plaintext secrets. CI runs GitLab secret detection on every push.
 
 ## Dependency updates
 
-[updatecli](https://www.updatecli.io/) opens merge requests. A scheduled GitLab pipeline runs `updatecli compose apply` on `updatecli/updatecli.d/`:
+[updatecli](https://www.updatecli.io/) opens merge requests. A scheduled GitLab pipeline runs `updatecli compose apply`.
 
-| File | Covers |
-|------|--------|
-| `auto.yaml` | Images in Deployments and StatefulSets, and charts. Found automatically, so a new app needs no configuration |
-| `releases.yaml` | GitHub release URLs in kustomizations |
-| `victoria.yaml`, `ci.yaml` | Images the crawlers can't see |
-| `cnpg.yaml`, `immich.yaml`, `postgres.yaml`, `talos-kubernetes.yaml` | Special cases |
+**One component = one file in `updatecli/updatecli.d/` = one pipeline = one branch.** No two files write the same line, so a component never gets two merge requests. Each file holds the component's `actions` (title, `automerge`, labels, MR note), `sources` and `targets`, so what it does is readable in the file itself.
 
-The `# {{ template "common" ... }}` line in each document is **not** a plain comment: it adds the GitLab and merge request settings from `_lib.tpl`, including `automerge`.
+| Shared | Role |
+|--------|------|
+| `updatecli-compose.yaml` | entry point, lists `updatecli/values.yaml` |
+| `updatecli/values.yaml` | GitLab owner, repository, branch |
+| `updatecli/updatecli.d/_scm.yaml` | [partial](https://www.updatecli.io/docs/core/configuration/) prepended to every manifest: the `default` GitLab scm |
 
-**Policies in `auto.yaml`**
+**Default policy:** stay within the deployed major (`^current`) and automerge. A new major opens no merge request: **bump majors by hand.**
 
-| Document | Takes | Automerge |
-|----------|-------|-----------|
-| `minor` | minors and patches | yes |
-| `major` | majors | no |
-| `calendar-versions` | everything, majors included (cloudflared) | yes |
-| `unstable` | everything, for 0.x (adventurelog) | no |
+| Component | Policy |
+|-----------|--------|
+| `talos`, `kubernetes`, `cnpg` | One MR at a time: newest patch of the next minor, or of the current minor if there is none. Never automerged. **Merging Talos or Kubernetes does not upgrade the cluster: run `topf upgrade`.** |
+| `immich`, `immich-postgres`, `adventurelog-postgres`, `updatecli` | Take every release, never automerged (migrations, `ALTER EXTENSION`, the pipeline's own write token) |
+| `cloudflared` | Calendar versions: takes everything, automerged |
+| `adventurelog`, `metrics-server`, `victoria-metrics-operator`, `*-datasource` | 0.x: `^0.14.0` means 0.14.x, so minors are bumped by hand |
+| `busybox` | Follows the `stable` tag, only the digest moves |
 
-To change the policy of a component, add it to `ignore` in `minor` and `major`, and to `only` in the document you want. To only stop its major merge requests, add it to `ignore` in `major`. A new 0.x image belongs in `unstable`, otherwise its minors are automerged.
-
-**Freezing a component on its deployed minor**
-
-Add it to `ignore` in `minor` and `major`, then append this document to `auto.yaml` (or extend `only` if it exists). It takes patches only:
-
-```yaml
----
-name: frozen-minor
-pipelineid: frozen-minor
-# {{ template "common" (dict "automerge" true "label" "frozen") }}
-autodiscovery:
-  scmid: default
-  actionid: default
-  groupby: individual
-  crawlers:
-    kubernetes:
-      versionfilter:
-        kind: semver
-        pattern: patch
-      only:
-        - images:
-            - docker.io/valkey/valkey
-```
-
-For a chart, use the `flux` crawler with `digest: false` and `only: [{artifacts: {"quay.io/cilium/charts/cilium": ""}}]`. Include only the crawlers you need: one without `only` matches everything. Delete the document rather than commenting it out, because the `template` line expands even in comments.
-
-In the other files, Flux, the NFS driver, VictoriaMetrics, VictoriaLogs and `flux-cli` stay within their current major: **check for new majors of these by hand.** Immich, PostgreSQL, Talos, Kubernetes, updatecli and the 0.x releases are never automerged. **Merging a Talos or Kubernetes MR does not upgrade the cluster: run `topf upgrade` afterwards.**
+**Add a component:** copy the closest file, change `name`, `pipelineid`, `title` and the file, key and image.
 
 ```sh
 updatecli compose validate                                 # offline check
-GITHUB_TOKEN=... updatecli compose diff --local-checkout   # dry run
+GITHUB_TOKEN=... updatecli compose diff --local-checkout   # dry run on local files
 ```
 
 **GitLab requirements**
 
 - Settings > Merge requests > **Pipelines must succeed**. Without it, an automerge can land before the `kustomize` job has checked the build.
-- CI variables `UPDATECLI_GITLAB_TOKEN` (scopes `api`, `write_repository`) and `GITHUB_TOKEN` (no scopes).
+- CI variables `UPDATECLI_GITLAB_TOKEN` (scopes `api`, `write_repository`) and `GITHUB_TOKEN` (no scopes). Give `UPDATECLI_GITLAB_TOKEN` the environment scope `updatecli`, so that only `updatecli-apply` receives it.
 - A pipeline schedule. The job fails if any version lookup failed, for example because a token expired. Updates that worked are still applied.
 
 ## Operating the cluster

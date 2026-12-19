@@ -1,0 +1,55 @@
+# flux-cli image of the `kustomize` job in .gitlab-ci.yml. Stays on the deployed
+# major: a new major is bumped by hand.
+name: flux-cli
+pipelineid: flux-cli
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update flux-cli'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: file
+    scmid: default
+    spec:
+      file: .gitlab-ci.yml
+      matchpattern: 'ghcr.io/fluxcd/flux-cli:v[0-9]+\.[0-9]+\.[0-9]+'
+    transformers:
+      - findsubmatch:
+          pattern: ':v(\d+\.\d+\.\d+)'
+          captureindex: 1
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: ghcr.io/fluxcd/flux-cli
+      tagfilter: ^v\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+  digest:
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: ghcr.io/fluxcd/flux-cli
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update flux-cli
+    kind: file
+    scmid: default
+    sourceid: digest
+    spec:
+      file: .gitlab-ci.yml
+      matchpattern: 'ghcr.io/fluxcd/flux-cli:v[0-9]+\.[0-9]+\.[0-9]+@sha256:[0-9a-f]+'
+    transformers:
+      - addprefix: 'ghcr.io/fluxcd/flux-cli:'

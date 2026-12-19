@@ -1,0 +1,55 @@
+# Stays on the deployed major: a new major is bumped by hand.
+# garage.yaml holds several documents, so the target is a text match.
+name: garage
+pipelineid: garage
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update garage'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: file
+    scmid: default
+    spec:
+      file: infrastructure/controllers/garage/garage.yaml
+      matchpattern: 'dxflrs/amd64_garage:v[0-9]+\.[0-9]+\.[0-9]+'
+    transformers:
+      - findsubmatch:
+          pattern: ':v(\d+\.\d+\.\d+)'
+          captureindex: 1
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: dxflrs/amd64_garage
+      tagfilter: ^v\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+  digest:
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: dxflrs/amd64_garage
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update garage
+    kind: file
+    scmid: default
+    sourceid: digest
+    spec:
+      file: infrastructure/controllers/garage/garage.yaml
+      matchpattern: 'dxflrs/amd64_garage:v[0-9]+\.[0-9]+\.[0-9]+@sha256:[0-9a-f]+'
+    transformers:
+      - addprefix: 'dxflrs/amd64_garage:'

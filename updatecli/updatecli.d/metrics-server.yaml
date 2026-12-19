@@ -1,0 +1,48 @@
+# GitHub release referenced by URL in a kustomization. 0.x: `^0.9.1` means 0.9.x only, a new minor is bumped by hand.
+name: metrics-server
+pipelineid: metrics-server
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update metrics-server'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: monitoring/metrics-server/kustomization.yaml
+      key: $.resources[0]
+    transformers:
+      - findsubmatch:
+          pattern: /download/v(\d+\.\d+\.\d+)/
+          captureindex: 1
+  latest:
+    kind: githubrelease
+    dependson:
+      - current
+    spec:
+      owner: kubernetes-sigs
+      repository: metrics-server
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  url:
+    name: update metrics-server
+    kind: file
+    scmid: default
+    sourceid: latest
+    spec:
+      file: monitoring/metrics-server/kustomization.yaml
+      matchpattern: /download/v[0-9]+\.[0-9]+\.[0-9]+/
+    transformers:
+      - addprefix: /download/
+      - addsuffix: /

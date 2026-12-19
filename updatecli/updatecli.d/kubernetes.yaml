@@ -1,0 +1,66 @@
+# One merge request at a time: the newest patch of the next minor if it exists,
+# otherwise the newest patch of the deployed minor. Never automerged: merging
+# does not upgrade the cluster, `topf upgrade` does.
+name: kubernetes
+pipelineid: kubernetes
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update kubernetes'
+    spec:
+      automerge: false
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+      body: Check the Talos support matrix, then run `topf upgrade` after merging.
+sources:
+  currentMinor:
+    name: deployed minor of kubernetes
+    kind: yaml
+    scmid: default
+    spec:
+      file: talos/topf.yaml
+      key: $.kubernetesVersion
+    transformers:
+      - findsubmatch:
+          pattern: ^(\d+\.\d+)
+          captureindex: 1
+      - addprefix: '~'
+  nextMinor:
+    name: next minor of kubernetes
+    kind: yaml
+    scmid: default
+    spec:
+      file: talos/topf.yaml
+      key: $.kubernetesVersion
+    transformers:
+      - semverinc: minor
+      - findsubmatch:
+          pattern: ^(\d+\.\d+)
+          captureindex: 1
+      - addprefix: '~'
+  latest:
+    name: latest kubernetes release
+    kind: githubrelease
+    dependson:
+      - currentMinor
+      - nextMinor
+    spec:
+      owner: kubernetes
+      repository: kubernetes
+      versionfilter:
+        kind: semver
+        pattern: '{{ source "currentMinor" }} || {{ source "nextMinor" }}'
+    transformers:
+      - trimprefix: v
+targets:
+  version:
+    name: update kubernetes
+    kind: yaml
+    scmid: default
+    sourceid: latest
+    spec:
+      file: talos/topf.yaml
+      key: $.kubernetesVersion

@@ -1,0 +1,5 @@
+# Read by the manifests as {{ .scm.owner }} and so on.
+scm:
+  owner: arldka
+  repository: kubernetes-homelab
+  branch: main

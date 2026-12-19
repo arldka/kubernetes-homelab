@@ -1,0 +1,44 @@
+# CNPG operand image, held on PostgreSQL 17. Never automerged: extension
+# upgrades need a manual ALTER EXTENSION.
+name: immich-postgres
+pipelineid: immich-postgres
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update immich-postgres'
+    spec:
+      automerge: false
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+      body: Run ALTER EXTENSION ... UPDATE after merging if an extension version changed.
+sources:
+  latest:
+    kind: dockerimage
+    spec:
+      image: ghcr.io/immich-app/postgres
+      tagfilter: ^17-vectorchord(\d+\.\d+\.\d+)-pgvector\d+\.\d+\.\d+$
+      versionfilter:
+        kind: regex/semver
+        regex: ^17-vectorchord(\d+\.\d+\.\d+)-pgvector\d+\.\d+\.\d+$
+        pattern: '*'
+  digest:
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: ghcr.io/immich-app/postgres
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update immich-postgres
+    kind: yaml
+    scmid: default
+    sourceid: digest
+    spec:
+      file: apps/base/immich/postgres.yaml
+      key: $.spec.imageName
+    transformers:
+      - addprefix: 'ghcr.io/immich-app/postgres:'

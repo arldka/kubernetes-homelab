@@ -50,11 +50,26 @@ updatecli-apply:
   script:
     # Without a token, GitHub sources stall on the rate limit instead of failing.
     - test -n "$GITHUB_TOKEN" && test -n "$UPDATECLI_GITLAB_TOKEN"
-    # updatecli skips a dependency whose lookup failed and still exits 0. The other
-    # updates go through, then the job fails so that the problem is noticed.
+    # Anonymous ghcr.io pulls hit TOOMANYREQUESTS (immich-server lists thousands of tags).
+    - export DOCKER_CONFIG="$(mktemp -d)"
+    - printf '{"auths":{"ghcr.io":{"auth":"%s"}}}' "$(printf 'token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')" > "$DOCKER_CONFIG/config.json"
+    # updatecli skips a dependency whose lookup failed and still exits 0. The failed
+    # pipelines run once more, then the job fails so that the problem is noticed.
     - set -o pipefail
-    - updatecli compose apply 2>&1 | tee updatecli.log
-    - if grep -B3 -A2 "Something went wrong" updatecli.log; then exit 1; fi
+    - status=0
+    - updatecli compose apply 2>&1 | tee updatecli.log || status=$?
+    - |
+      failed=$({ awk '/Pipeline ID[ \t]*:/{id=$NF} /Something went wrong:/{print id}' updatecli.log
+                 sed -n 's/.*ERROR: pipeline "\([^"]*\)" failed.*/\1/p' updatecli.log
+               } | sort -u | paste -sd, -)
+      if [ -z "$failed" ]; then
+        test "$status" -eq 0
+      else
+        echo "Retrying: $failed"
+        sleep 60
+        updatecli compose apply --pipeline-ids "$failed" 2>&1 | tee updatecli.log
+        if grep -B3 -A2 "Something went wrong" updatecli.log; then exit 1; fi
+      fi
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
     - if: $CI_PIPELINE_SOURCE == "web"

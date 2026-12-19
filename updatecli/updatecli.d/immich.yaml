@@ -15,11 +15,12 @@ actions:
         - dependencies
       body: Read the immich release notes before merging.
 sources:
+  # GitHub releases: listing the thousands of immich-server tags hits the ghcr.io rate limit.
   app:
-    kind: dockerimage
+    kind: githubrelease
     spec:
-      image: ghcr.io/immich-app/immich-server
-      tagfilter: ^v\d+\.\d+\.\d+$
+      owner: immich-app
+      repository: immich
       versionfilter:
         kind: semver
         pattern: '*'

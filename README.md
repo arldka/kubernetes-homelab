@@ -103,7 +103,7 @@ GITHUB_TOKEN=... updatecli compose diff --local-checkout   # dry run on local fi
 
 - Settings > Merge requests > **Pipelines must succeed**. Without it, an automerge can land before the `kustomize` job has checked the build.
 - CI variables `UPDATECLI_GITLAB_TOKEN` (scopes `api`, `write_repository`) and `GITHUB_TOKEN` (no scopes). Give `UPDATECLI_GITLAB_TOKEN` the environment scope `updatecli`, so that only `updatecli-apply` receives it.
-- A pipeline schedule. The job fails if any version lookup failed, for example because a token expired. Updates that worked are still applied.
+- A pipeline schedule. Failed pipelines are retried once. The job fails if they fail again, for example because a token expired. Updates that worked are still applied.
 
 ## Operating the cluster
 

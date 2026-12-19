@@ -5,6 +5,8 @@ metadata:
   namespace: monitoring
 spec:
   instances: 1
+  # A single instance can never be disrupted under a PDB, which blocks node drains
+  enablePDB: false
   bootstrap:
     initdb:
       database: grafana

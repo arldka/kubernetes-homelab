@@ -5,6 +5,8 @@ metadata:
   namespace: immich
 spec:
   instances: 1
+  # A single instance can never be disrupted under a PDB, which blocks node drains
+  enablePDB: false
   imageName: ghcr.io/immich-app/postgres:17-vectorchord1.5.0-pgvector0.8.7@sha256:c8537610385d10e87bddd367676728886f200963e54aad0d2f6335bb5caa3a06
   # Debian-based postgres image: postgres user is 999, not CNPG's default 26
   postgresUID: 999

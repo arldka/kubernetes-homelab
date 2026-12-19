@@ -15,8 +15,8 @@ spec:
       version: 1.13.1
   values:
     csi:
-      attacherReplicaCount: 1
-      provisionerReplicaCount: 1
+      attacherReplicaCount: 2
+      provisionerReplicaCount: 2
       resizerReplicaCount: 1
       snapshotterReplicaCount: 1
     longhornUI:
@@ -25,7 +25,9 @@ spec:
       replicas: 1
     defaultSettings:
       defaultDataPath: /var/mnt/longhorn
+      defaultReplicaCount: 2
+      concurrentAutomaticEngineUpgradePerNodeLimit: 1
     persistence:
-      defaultClassReplicaCount: 1
+      defaultClassReplicaCount: 2
       migratable: true
   interval: 1m0s

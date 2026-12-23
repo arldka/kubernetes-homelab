@@ -2,9 +2,10 @@ clusterName: homelab
 clusterEndpoint: https://talos-1.tail58a1f.ts.net:6443
 kubernetesVersion: 1.37.4
 platform: metal
-talosVersion: 1.14.8
+talosVersion: 1.14.9
 data:
     tailnetName: ENC[AES256_GCM,data:w9kfGyw3OOLwtXHYfZ53eg==,iv:I99R4ftfkVTU9yybQNiYnyts8XHKLglmSv5A66InGqw=,tag:4SCsVIkGMcjZCktqngZj1Q==,type:str]
+    nasIP: ENC[AES256_GCM,data:jaRkQGicniDde25NLQ==,iv:V1t5IJgTAwbwsTPEkoDZCZs6OVVeJw3WE9kn39Ws9uY=,tag:sfqpNIw3+IHdKjw9atdcHw==,type:str]
     oidcClientId: ENC[AES256_GCM,data:LJizdzp2IBdXEJ3ZGW/ndPpryp8q01bOVNkgSGv7eb7eHLwE,iv:oFpV+himugEmmrbF3TKNXUPF1p7xzvhc2EPgGY0109M=,tag:qArmm62XKmDT41R3lQuPvQ==,type:str]
 nodes:
     - host: talos-1
@@ -24,13 +25,13 @@ nodes:
         tsKey: ENC[AES256_GCM,data:50GcySZVSceZ3r4611gcwIZ+4EXMIYDzG03+DkwxlHlwOs26LwN8QesorVnDJ2LKi1ZAYAamkexyWI4Hyrk=,iv:BMVZ1BodeQhe/M9f7rxe26fderEI68YWOb1uT1RuJTA=,tag:jdK2uoP/YvRHw7S1dVe5+w==,type:str]
         lanIP: ENC[AES256_GCM,data:X9giC2Y2Sh4PdmOwWQ==,iv:IN+NU45H1/OLFStomFC67kkgy1/9v90646jooloTXCU=,tag:YJdLyZ+PWPBAovhnywfpGQ==,type:str]
     - host: talos-3
-      # TODO: DHCP address (192.168.128.x) for the first apply in maintenance mode,
-      # then the Tailscale IP once the node is up on the tailnet
-      ip: 192.168.128.0
+      ip: 100.118.31.13
       role: worker
       secureboot: true
       schematicId: '@schematics/talos-3.yaml'
-      # TODO: add data.hardwareAddr and data.tsKey with `sops talos/topf.yaml` (no lanIP: DHCP)
+      data:
+        hardwareAddr: ENC[AES256_GCM,data:GZvzmGwJafln+amAwBsiDYY=,iv:fSBcM+Qc3BYBptWOcEQhw99AKKHkDrFqfgy+kioI3e8=,tag:CpxlyNk/LocjmmiQP/zrdQ==,type:str]
+        tsKey: ENC[AES256_GCM,data:RKftQ3j3a/MNXwakEWSr6qtSx9PzaUirYd5OiH8jFRw8EwiIm1bHoe8ZheEVXbwt1RCF9IyxpCADaaNGxyY=,iv:ZXFDid379xX1kZb0GRLj0p1ma86wJhoB/Ikjpb7+85U=,tag:8sO334HQQnNJ/FNvPoQjGw==,type:str]
 sops:
     age:
         - enc: |
@@ -74,7 +75,7 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age1pq16gf3ennppyrmqy6jayz3ypm94tfmj7sfyu3wty9vljemzmpnkdxg4u59xqmnejrta3xnhq4mu3zty7wrjwenj2y65awsj5mlgfzrfr0yq2phfjfeng2ekxy5t5ftr2p5jaekkufx7q9m7jv4glrk6kcj2dy4yt4pfgpwhv2n3vqnv2kx9v7cc9z4pt8gwcjlt9mj4yv5tpvvx77pu3af6gzudqc50qucn2pn2tyhewfxrft04sdk0pwrdw5q0s3zdfama7aur8jgdvt9kxduszzjw7xkx6z3zz6hqekgz32v2wkd4skhkzwdkvqn0neetaex9yz4s209ue3cuxq6e4yr4cdxyxvqw90v46twzpw99m98gkpyfsh9989r0d2n0rxqtans89wms8npwwv7g5tc5dz9hk0qs9yus6stmxdm8ju6wwx8jg2grqglzpy76u3rxuz6v4kg30xtgs94pgx6fgd03gse5ng85379cksasx7gt206m5qhpzntwf9v46ydn9cenr9el4ua40j4uu365uxaq03kys6kksun0d2vcnwrytw8tdvxyq0hs0zw9vv8srrj0dg82ykyew9z5h9702e9lt0y0eqkvj40eghd8xnsclmcp8suvxm4rj7pmzf8hhpcwhrfsnk6sxspcrk303rwmj2vjeggjklmzn089pms55jwmf6hx0a8zh9tnehc5hxfkyu6k4cf3qvrpftcehrc0zyrsg6kklyzm0jhc4yscjpx0vh5hssle45ghxzj6938xj0vvgxpzygjzpf6tnthqmqq9n72dwlstgdjp4smy59jd84crxj3s7l2mzwcyp4k7lnvlt8jn639sg6fj0p20ggrf3jkfgks93fdqcftqcp35vp7f2es0vyy3cd3tsln72n6dvg5dnjespuz9enmqu9ntvry5zsgm2aylhw32xutqnjedjyaw7tm38urw9g4cvjetz2haynceatwqsc6ux4cwhgdjlta8q34uftuyca5rer529lsv9aeq7eeswn4tlm5tx2gqpavwdzxs3e7l6euyn9h7cvtwc9kschzvjfp27nl2w38j0a6hvcjx0m07hpvtdjuhtgxq5cg8nksq3nd5unfgf3selvs3eg83agnrds69dktxk6js56xy9pye32sjvua7gvsjcshcgrzxdszhqjh9reuvessp2ck466kpswttgrtwfpl4q0g8k95tydhfpy6sg0q2hf74yjya56hl92ypflzjk520g6nhwsh3v484u4q7dkk4ztjzpd3pxfvy957a34e4vgkqlmmkr5rspvkt5yr3wfcqm6jtercgqkqvcrr39dr0xgnsx9y426pz8xmgdetvc3t093t4famc72nyt0vtgna47mej6aqy8pq972annzcyunu5d5az2vvsusrrw0k30rpfvzl43ugwu54hxlhcn5u3tj0cjxgcxfew9duuyy30c5as036exk3vpzcts48077tge6j8wly53a74ug4su7vphnsycmdpwajj7ut6gf4hhfshfaxc4c2rdl07cfhmxq5h3mg08kheg7fc5z3g78hfqn57qn2x4h5gde7e2ymg3xw2amnqk54er7cru34tdsajypk0qvzfk45j0xcxa2gku8j00xkn7s46u9ec7fjdaj04sn3vdz7msryts5t6l8p9rlxvkhwu7us6akxf2vyhmr3p2hdqjxq8gl2tqje09cqxgcgj5cvttxu99ssj3r4mzqmyh4cj3vfwdcut33cmcja40qx6g8r95ps3wf5z2dnp7ff73n2qecy34zx2aur0d2e52aalyskh85qdrj2yq7lyxqqy454q9cz3u727c92tx3sd88zrtmycw8q8w5z0vu3y8pg2z39z4wfncw26l02dwa27hjgl9f2q20pzcj63q79veg0qu0amyu73c9cv5f075hg
     encrypted_regex: ^data$
-    lastmodified: "2026-12-17T15:35:16Z"
-    mac: ENC[AES256_GCM,data:ahrukMz/sVy/o5FF2hxmPJ6afKSKIHDwyeOUEcDhm0YcCzKzGTKqC178y+FEauZkJOlCvtpUeVDltTN1uVQf2/tSHuhJpRrvsFJUq41k2f0QN6DFqdUCXR8xyAmd6BNnm6I3jHEBPQPib++3G6OuPdDiWU/8juSn9gdn589G42U=,iv:ABJR5JyEYHhsihn5Tk0ZmaXorLgVKhThOhWL8eDiu2E=,tag:zVz5EbqVBRbkUGy67Tgxlw==,type:str]
+    lastmodified: "2026-12-23T18:21:42Z"
+    mac: ENC[AES256_GCM,data:m9QqRYduqardYran92C/jkqKRBqbh95LruWvvvSkrtWSLlVti0qABfZ31jH3ZXhkpm3lsFZCBqjMpQlGlTCJwD3UZXKApN07ZQHzoPCUOYUXFzTEcXM1vHH5UW91277SfcNjOVCj9b7ul18P4V8/dZiBhZNdOZPnrMlqubdmDPQ=,iv:Q6lX2M+vFjqeqqn35Kpnhi5wr3aZfxiAU5HiKhKxIe4=,tag:7/JFZhBuR2rvBM4f5GRC3Q==,type:str]
     mac_only_encrypted: true
     version: 3.13.3

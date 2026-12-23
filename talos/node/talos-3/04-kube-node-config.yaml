@@ -10,3 +10,7 @@ kind: KubeNodeConfig
 nodeIP:
   validSubnets:
     - 100.64.0.0/10
+labels:
+  topology.kubernetes.io/region: fr-west1
+annotations:
+  node.longhorn.io/default-node-tags: '["fr-west1"]'

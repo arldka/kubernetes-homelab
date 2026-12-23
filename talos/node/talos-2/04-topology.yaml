@@ -1,0 +1,6 @@
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  topology.kubernetes.io/region: fr-north1
+annotations:
+  node.longhorn.io/default-node-tags: '["fr-north1"]'

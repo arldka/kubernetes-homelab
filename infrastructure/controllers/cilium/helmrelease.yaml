@@ -17,6 +17,9 @@ spec:
     devices:
     - eth+
     - en+
+    # talos-3 is reached through tailscale0 (MTU 1280). With the detected 1500, every large
+    # packet to it is fragmented, which roughly halves throughput.
+    MTU: 1280
     ipam:
       mode: kubernetes
     k8sServiceHost: localhost

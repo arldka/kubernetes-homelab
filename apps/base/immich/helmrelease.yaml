@@ -17,7 +17,6 @@ spec:
       persistence:
         library:
           existingClaim: immich-library
-    # Every component stays in Paris, next to the library on the NAS
     valkey:
       enabled: true
       defaultPodOptions:

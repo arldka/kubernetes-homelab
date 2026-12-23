@@ -157,7 +157,6 @@ spec:
         app.kubernetes.io/name: garage
         app.kubernetes.io/instance: garage
     spec:
-      # Data lives on the NAS in Paris
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

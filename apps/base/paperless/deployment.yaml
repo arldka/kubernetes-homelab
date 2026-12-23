@@ -15,7 +15,6 @@ spec:
       labels:
         app: paperless
     spec:
-      # Documents live on the NAS in Paris
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

@@ -22,7 +22,6 @@ spec:
   postgresql:
     shared_preload_libraries:
     - vchord.so
-  # Stays next to immich-server, which needs the NAS in Paris
   affinity:
     nodeAffinity:
       requiredDuringSchedulingIgnoredDuringExecution:

@@ -1,6 +1,6 @@
 # kubernetes-homelab
 
-GitOps repository for a two-node Talos Linux homelab cluster. Talos machine configuration is managed with [topf](https://github.com/postfinance/topf). Everything inside the cluster is reconciled by [Flux](https://fluxcd.io). Secrets are encrypted with [SOPS](https://github.com/getsops/sops) and age.
+GitOps repository for a three-node Talos Linux homelab cluster. Talos machine configuration is managed with [topf](https://github.com/postfinance/topf). Everything inside the cluster is reconciled by [Flux](https://fluxcd.io). Secrets are encrypted with [SOPS](https://github.com/getsops/sops) and age.
 
 ## Cluster
 
@@ -8,10 +8,12 @@ GitOps repository for a two-node Talos Linux homelab cluster. Talos machine conf
 |----------|---------------|-----------------------------------------------|
 | `talos-1`| control-plane | Single control plane, etcd and kube-apiserver |
 | `talos-2`| worker        |                                               |
+| `talos-3`| worker        | Framework Laptop 16, single 1 TB NVMe shared with Longhorn, SecureBoot + TPM disk encryption |
 
-- **OS:** Talos Linux (bare metal), with system extensions defined in `talos/schematics/`: iscsi-tools, util-linux-tools, nfs-utils, amd-ucode, realtek-firmware and tailscale.
+- **OS:** Talos Linux (bare metal), with system extensions defined in `talos/schematics/`: iscsi-tools, util-linux-tools, nfs-utils, amd-ucode, realtek-firmware and tailscale (plus amdgpu on talos-3).
 - **CNI:** Cilium, installed by Flux. Talos' built-in Flannel is deleted (`talos/all/07-no-flannel.yaml`).
-- **Storage:** Longhorn on a dedicated user volume (`talos/all/06-longhorn.yaml`), plus the NFS CSI driver.
+- **Storage:** Longhorn on a dedicated user volume (`talos/all/06-longhorn.yaml`), plus the NFS CSI driver. talos-3 has a single disk, so `talos/node/talos-3/` caps EPHEMERAL at 100 GiB and puts the Longhorn volume on the system disk.
+- **Encryption:** talos-3 encrypts STATE, EPHEMERAL and the Longhorn volume (LUKS2, TPM-sealed keys, SecureBoot via the `metal-installer-secureboot` image). Talos-1 and talos-2 are not encrypted yet.
 - **Access:** nodes run the Tailscale extension, and the kube-apiserver cert includes the `<host>.<tailnet>` MagicDNS name as a SAN.
 
 ## Repository layout

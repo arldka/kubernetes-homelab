@@ -1,0 +1,7 @@
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+provisioning:
+  diskSelector:
+    # Fill in from `talosctl get disks --insecure -n <ip>` while in maintenance mode
+    match: disk.serial == "REPLACE_WITH_NVME_SERIAL"
+  wipe: true

@@ -23,6 +23,14 @@ nodes:
         hardwareAddr: ENC[AES256_GCM,data:cUYpaY9uxRrGPfU1TYb67TQ=,iv:VESdpGNkdmTe+1VTQoowyVKMuwQCFTA7vMA/cD3BXXQ=,tag:SsuRhhokUjomaN0HRF40Nw==,type:str]
         tsKey: ENC[AES256_GCM,data:50GcySZVSceZ3r4611gcwIZ+4EXMIYDzG03+DkwxlHlwOs26LwN8QesorVnDJ2LKi1ZAYAamkexyWI4Hyrk=,iv:BMVZ1BodeQhe/M9f7rxe26fderEI68YWOb1uT1RuJTA=,tag:jdK2uoP/YvRHw7S1dVe5+w==,type:str]
         lanIP: ENC[AES256_GCM,data:X9giC2Y2Sh4PdmOwWQ==,iv:IN+NU45H1/OLFStomFC67kkgy1/9v90646jooloTXCU=,tag:YJdLyZ+PWPBAovhnywfpGQ==,type:str]
+    - host: talos-3
+      # TODO: LAN IP for the first apply (maintenance mode, installed on the current LAN),
+      # then the Tailscale IP once the node is up on the tailnet
+      ip: 192.168.1.0
+      role: worker
+      secureboot: true
+      schematicId: '@schematics/talos-3.yaml'
+      # TODO: add data.hardwareAddr, data.tsKey and data.lanIP with `sops talos/topf.yaml`
 sops:
     age:
         - enc: |

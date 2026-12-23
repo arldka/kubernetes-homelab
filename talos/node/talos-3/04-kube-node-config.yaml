@@ -1,0 +1,12 @@
+# talos-3 is meant to run away from the 192.168.1.0/24 LAN: advertise its Tailscale
+# address to the cluster instead, so the node IP stays the same wherever it is plugged in.
+# Replaces (not appends to) the validSubnets from all/03-kube-node-config.yaml.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+nodeIP:
+  validSubnets:
+    - 100.64.0.0/10

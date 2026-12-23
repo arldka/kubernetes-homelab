@@ -17,8 +17,19 @@ spec:
       persistence:
         library:
           existingClaim: immich-library
+    # Every component stays in Paris, next to the library on the NAS
     valkey:
       enabled: true
+      defaultPodOptions:
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+              - matchExpressions:
+                - key: topology.kubernetes.io/region
+                  operator: In
+                  values:
+                  - fr-north1
       controllers:
         main:
           containers:
@@ -30,6 +41,16 @@ spec:
                 limits:
                   memory: 256Mi
     server:
+      defaultPodOptions:
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+              - matchExpressions:
+                - key: topology.kubernetes.io/region
+                  operator: In
+                  values:
+                  - fr-north1
       ingress:
         main:
           enabled: true
@@ -83,6 +104,16 @@ spec:
                       name: immich-pg-app
                       key: password
     machine-learning:
+      defaultPodOptions:
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+              - matchExpressions:
+                - key: topology.kubernetes.io/region
+                  operator: In
+                  values:
+                  - fr-north1
       controllers:
         main:
           containers:

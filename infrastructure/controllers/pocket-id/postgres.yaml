@@ -4,6 +4,10 @@ metadata:
   name: pocket-id-pg
 spec:
   instances: 2
+  # Never run both instances on one node
+  affinity:
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
   bootstrap:
     initdb:
       database: pocket-id

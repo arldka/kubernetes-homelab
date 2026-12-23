@@ -22,6 +22,16 @@ spec:
   postgresql:
     shared_preload_libraries:
     - vchord.so
+  # Stays next to immich-server, which needs the NAS in Paris
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - key: topology.kubernetes.io/region
+            operator: In
+            values:
+            - fr-north1
   storage:
     size: 10Gi
   resources:

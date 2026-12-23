@@ -15,6 +15,16 @@ spec:
       labels:
         app: paperless
     spec:
+      # Documents live on the NAS in Paris
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - fr-north1
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000

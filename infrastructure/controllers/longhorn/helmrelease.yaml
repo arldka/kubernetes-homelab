@@ -29,5 +29,8 @@ spec:
       concurrentAutomaticEngineUpgradePerNodeLimit: 1
     persistence:
       defaultClassReplicaCount: 2
+      # Volumes whose pods run on any node: keep one replica next to the pod.
+      # NAS-dependent apps use the longhorn-fr-north1 class instead.
+      defaultDataLocality: best-effort
       migratable: true
   interval: 1m0s

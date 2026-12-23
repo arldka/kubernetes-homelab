@@ -6,3 +6,4 @@ resources:
 - helmrepo.yaml
 - ingress.yaml
 - ns.yaml
+- storageclass-fr-north1.yaml

@@ -131,3 +131,7 @@ flux get kustomizations
 ## Prerequisites
 
 `talosctl`, `topf`, `kubectl`, `flux`, `sops` and `age`.
+
+## talos-3 (remote, temporary)
+
+talos-3 is installed away from the cluster LAN (DHCP, `talos/node/talos-3/05-network.yaml.tpl`) and joins over Tailscale: its kubelet node IP is its Tailscale address. It reaches talos-1, talos-2 and the NAS on their `192.168.1.x` addresses through `/32` subnet routes that talos-1 and talos-2 advertise (`TS_ROUTES`, `node/<host>/03-tailscale.yaml.tpl`; the NAS address is `data.nasIP` in `topf.yaml`). Approve the routes in the Tailscale admin console. Only talos-3 accepts them (`--accept-routes`), so the remote site's own `192.168.1.x` hosts stay reachable. When talos-3 moves onto the cluster LAN, remove `--accept-routes` (`07-tailscale.yaml.tpl`) and the resolver override (`06-resolver.yaml`), and give it a static address like the other nodes.

@@ -1,0 +1,11 @@
+# Do not use the remote site's DNS: it may live on that site's own 192.168.1.x,
+# which talos-3 routes through Tailscale (see 07-tailscale.yaml.tpl).
+apiVersion: v1alpha1
+kind: ResolverConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 1.1.1.1
+  - address: 1.0.0.1

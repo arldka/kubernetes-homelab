@@ -16,6 +16,68 @@ GitOps repository for a three-node Talos Linux homelab cluster. Talos machine co
 - **Encryption:** talos-3 encrypts STATE, EPHEMERAL and the Longhorn volume (LUKS2, TPM-sealed keys, SecureBoot via the `metal-installer-secureboot` image). Talos-1 and talos-2 are not encrypted yet.
 - **Access:** nodes run the Tailscale extension, and the kube-apiserver cert includes the `<host>.<tailnet>` MagicDNS name as a SAN.
 
+## Regions and storage placement
+
+Nodes carry the standard `topology.kubernetes.io/region` label, set in `talos/node/<host>/`:
+
+| Region      | Site        | Nodes                              |
+|-------------|-------------|------------------------------------|
+| `fr-north1` | Main site   | `talos-1`, `talos-2` (and the NAS) |
+| `fr-west1`  | Remote site | `talos-3`                          |
+
+- **Apps that use the NAS** require `fr-north1` through nodeAffinity. So does `immich-pg`, to stay next to immich-server.
+- **Everything else** can run on any node.
+
+| StorageClass          | Use for                 | Replicas | Data locality |
+|-----------------------|-------------------------|----------|---------------|
+| `longhorn` (default)  | pods that run anywhere  | 2, on any node | `best-effort`: one replica follows the pod |
+| `longhorn-fr-north1`  | pods pinned to `fr-north1`    | 2, on `talos-1` and `talos-2` | `disabled`: both nodes hold a copy |
+
+PVCs created before these classes keep `storageClassName: longhorn`, which is immutable. Their volumes were patched in place (`nodeSelector`, `numberOfReplicas`, `dataLocality` on `volumes.longhorn.io`). If such a PVC for a pinned app is ever recreated, switch it to `longhorn-fr-north1`.
+
+`topology.kubernetes.io/zone` is deliberately not set: Longhorn spreads replicas across zones, which would push second replicas to the remote site.
+
+**Moving a node to another region:** change the label and the `default-node-tags` annotation in `talos/node/<host>/`, then run `topf apply`. Longhorn only reads the annotation while its node tags are empty, so also update them by hand:
+
+```sh
+kubectl -n longhorn-system patch nodes.longhorn.io <host> --type merge -p '{"spec":{"tags":["<region>"]}}'
+```
+
+## Tailscale and Cilium on remote nodes
+
+`talos-3` reaches the other nodes over Tailscale, and Cilium's VXLAN tunnel runs on top of it. The two conflict in two ways. `talos/all/08-tailscale-cilium.yaml` fixes both with routing rules evaluated before Tailscale's own (5210+).
+
+| Rule | Problem | Fix |
+|------|---------|-----|
+| 5200 | tailscaled offers every local address to its peers, including `cilium_host` (`10.244.x.x`). That address is only reachable through Tailscale, so using it loops. Seen as a 6-7 s cut every 69 s, per peer. | Tailscale's own packets (mark `0x80000/0xff0000`) can't reach the pod network. |
+| 5201 | Cilium stores the pod identity in the packet mark. When `identity % 256 == 8`, tunnel packets look like Tailscale's own, skip its routes and are lost: that pod can't reach the other site at all. | Tunnel packets with that mark (`0x80400/0xff0f00`) use Tailscale's table, 52. |
+
+**Symptoms:** Longhorn replicas failing with `R/W Timeout. No response received in 8s`, controllers on `talos-3` losing leader election, or a single pod with no network.
+
+**Check for the loop** (no recent lines is good):
+
+```sh
+talosctl -n <node> logs ext-tailscale --tail 3000 | grep 'now using 10.244'
+```
+
+**Check for colliding identities** (harmless with rule 5201):
+
+```sh
+kubectl get ciliumidentities -o name | awk -F/ '$2 % 256 == 8'
+```
+
+**Test on 2026-12-23**, with the rules on `talos-3` only: it switched to a pod address 19 times in the 11 minutes before and 0 times in the 6 minutes after. One probe per second for 5 minutes, both ways between `talos-3` and each other node, had no failures. Rule 5201 was checked with `ip route get`, not with a live pod that has such an identity.
+
+If the pod CIDR changes, update rule 5200. Rule 5200 can go once Tailscale can ignore interfaces itself (PR 17762 below). Both can go if no node depends on Tailscale for cluster traffic.
+
+**Sources**
+
+- Loop, and rule 5200 on a similar Talos cluster: [DiverOfDark/homelab#1857](https://github.com/DiverOfDark/homelab/pull/1857)
+- Mark collision and loop: [Why new Kubernetes connections disappeared between two nodes](https://pokgak.xyz/notes/cilium-vxlan-tailscale-fwmark-collision/). Rule 5201 is adapted from it: Talos rules can't match a port, so it matches Cilium's tunnel mark instead.
+- Same two problems on k3s: [JoyoMDEV/homelab-infra#135](https://github.com/JoyoMDEV/homelab-infra/pull/135)
+- Upstream: [tailscale#19797](https://github.com/tailscale/tailscale/issues/19797) (open), [tailscale#17762](https://github.com/tailscale/tailscale/pull/17762) (not merged)
+- [Talos `RoutingRuleConfig` reference](https://docs.siderolabs.com/talos/v1.14/reference/configuration/network/routingruleconfig)
+
 ## Repository layout
 
 ```

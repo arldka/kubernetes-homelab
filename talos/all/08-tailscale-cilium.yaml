@@ -1,0 +1,24 @@
+# Two conflicts between Tailscale and Cilium. Symptoms, tests and sources are in the README,
+# section "Tailscale and Cilium on remote nodes".
+#
+# Tailscale's own traffic must never use the pod network. Nodes advertise their cilium_host
+# address as a Tailscale endpoint, but that address is only reachable through Tailscale
+# itself, so using it loops and cuts the node-to-node path for a few seconds at a time.
+# Evaluated before Tailscale's own rules (5210+). Pod traffic does not carry this mark.
+apiVersion: v1alpha1
+kind: RoutingRuleConfig
+name: "5200"
+dst: 10.244.0.0/16
+fwMark: 524288 # 0x80000, set by tailscaled on its own packets
+fwMask: 16711680 # 0xff0000
+action: unreachable
+---
+# Cilium stores the pod identity in the packet mark. When (identity % 256) == 8 it looks like
+# Tailscale's mark, so tunnel packets to a remote node skip Tailscale and are lost. Send
+# them to Tailscale's table: 0x400 is Cilium's tunnel mark, which tailscaled never sets.
+apiVersion: v1alpha1
+kind: RoutingRuleConfig
+name: "5201"
+table: "52"
+fwMark: 525312 # 0x80400
+fwMask: 16715520 # 0xff0f00

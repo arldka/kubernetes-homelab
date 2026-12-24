@@ -40,8 +40,8 @@ spec:
                 secretKeyRef:
                   name: cloudflare-tunnel-token
                   key: token
-            # QUIC starts with 1260-byte packets, but Cilium limits pod traffic to 1230 (MTU
-            # 1280 minus the tunnel headers). HTTP/2 runs over TCP, which adapts to that limit.
+            # QUIC stops working when the pod MTU (see MTU in the Cilium HelmRelease) is below
+            # 1260. HTTP/2 runs over TCP, which adapts to any limit.
             - name: TUNNEL_TRANSPORT_PROTOCOL
               value: http2
           command:

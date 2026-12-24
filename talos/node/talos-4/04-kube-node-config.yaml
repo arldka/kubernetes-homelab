@@ -1,0 +1,15 @@
+# talos-4 lives at the remote site: advertise its Tailscale address to the cluster.
+# Replaces (not appends to) the validSubnets from all/03-kube-node-config.yaml.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+nodeIP:
+  validSubnets:
+    - 100.64.0.0/10
+labels:
+  topology.kubernetes.io/region: fr-west1
+annotations:
+  node.longhorn.io/default-node-tags: '["fr-west1"]'

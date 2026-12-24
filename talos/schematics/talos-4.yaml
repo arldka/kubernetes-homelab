@@ -1,0 +1,11 @@
+customization:
+  systemExtensions:
+    officialExtensions:
+      - siderolabs/amd-ucode
+      - siderolabs/amdgpu
+      - siderolabs/gvisor
+      - siderolabs/iscsi-tools
+      - siderolabs/nfs-utils
+      - siderolabs/realtek-firmware
+      - siderolabs/tailscale
+      - siderolabs/util-linux-tools

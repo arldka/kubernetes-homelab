@@ -1,0 +1,10 @@
+# Replaces all/04-resolver.yaml: the main site's DNS server is not reachable from here.
+apiVersion: v1alpha1
+kind: ResolverConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 1.1.1.1
+  - address: 1.0.0.1

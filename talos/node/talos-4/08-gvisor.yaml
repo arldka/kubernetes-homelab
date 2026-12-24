@@ -1,0 +1,5 @@
+# gVisor (runsc) creates unprivileged user namespaces, which Talos disables by default.
+# Only this node runs gVisor workloads, so the other nodes keep the hardened default.
+machine:
+  sysctls:
+    user.max_user_namespaces: "11255"

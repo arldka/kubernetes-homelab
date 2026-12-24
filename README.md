@@ -1,6 +1,6 @@
 # kubernetes-homelab
 
-GitOps repository for a three-node Talos Linux homelab cluster. Talos machine configuration is managed with [topf](https://github.com/postfinance/topf). Everything inside the cluster is reconciled by [Flux](https://fluxcd.io). Secrets are encrypted with [SOPS](https://github.com/getsops/sops) and age.
+GitOps repository for a four-node Talos Linux homelab cluster. Talos machine configuration is managed with [topf](https://github.com/postfinance/topf). Everything inside the cluster is reconciled by [Flux](https://fluxcd.io). Secrets are encrypted with [SOPS](https://github.com/getsops/sops) and age.
 
 ## Cluster
 
@@ -9,11 +9,12 @@ GitOps repository for a three-node Talos Linux homelab cluster. Talos machine co
 | `talos-1`| control-plane | Single control plane, etcd and kube-apiserver |
 | `talos-2`| worker        |                                               |
 | `talos-3`| worker        | Framework Laptop 16, single 1 TB NVMe shared with Longhorn, SecureBoot + TPM disk encryption |
+| `talos-4`| worker        | Permanently at the remote site. Ryzen 5 5600X, 32 GB RAM, Radeon RX 6600 series GPU, single 2 TB NVMe shared with Longhorn, SecureBoot + TPM disk encryption, gVisor |
 
-- **OS:** Talos Linux (bare metal), with system extensions defined in `talos/schematics/`: iscsi-tools, util-linux-tools, nfs-utils, amd-ucode, realtek-firmware and tailscale (plus amdgpu on talos-3).
+- **OS:** Talos Linux (bare metal), with system extensions defined in `talos/schematics/`: iscsi-tools, util-linux-tools, nfs-utils, amd-ucode, realtek-firmware and tailscale (plus amdgpu on talos-3 and talos-4, and gvisor on talos-4).
 - **CNI:** Cilium, installed by Flux. Talos' built-in Flannel is deleted (`talos/all/07-no-flannel.yaml`).
-- **Storage:** Longhorn on a dedicated user volume (`talos/all/06-longhorn.yaml`), plus the NFS CSI driver. talos-3 has a single disk, so `talos/node/talos-3/` caps EPHEMERAL at 100 GiB and puts the Longhorn volume on the system disk.
-- **Encryption:** talos-3 encrypts STATE, EPHEMERAL and the Longhorn volume (LUKS2, TPM-sealed keys, SecureBoot via the `metal-installer-secureboot` image). Talos-1 and talos-2 are not encrypted yet.
+- **Storage:** Longhorn on a dedicated user volume (`talos/all/06-longhorn.yaml`), plus the NFS CSI driver. talos-3 and talos-4 have a single disk, so `talos/node/<host>/` caps EPHEMERAL (100 GiB on talos-3, 500 GiB on talos-4) and puts the Longhorn volume on the system disk.
+- **Encryption:** talos-3 and talos-4 encrypt STATE, EPHEMERAL and the Longhorn volume (LUKS2, TPM-sealed keys, SecureBoot via the `metal-installer-secureboot` image). Talos-1 and talos-2 are not encrypted yet.
 - **Access:** nodes run the Tailscale extension, and the kube-apiserver cert includes the `<host>.<tailnet>` MagicDNS name as a SAN.
 
 ## Regions and storage placement
@@ -23,7 +24,7 @@ Nodes carry the standard `topology.kubernetes.io/region` label, set in `talos/no
 | Region      | Site        | Nodes                              |
 |-------------|-------------|------------------------------------|
 | `fr-north1` | Main site   | `talos-1`, `talos-2` (and the NAS) |
-| `fr-west1`  | Remote site | `talos-3`                          |
+| `fr-west1`  | Remote site | `talos-3`, `talos-4`               |
 
 - **Apps that use the NAS** require `fr-north1` through nodeAffinity. So does `immich-pg`, to stay next to immich-server.
 - **Everything else** can run on any node.
@@ -45,7 +46,7 @@ kubectl -n longhorn-system patch nodes.longhorn.io <host> --type merge -p '{"spe
 
 ## Tailscale and Cilium on remote nodes
 
-`talos-3` reaches the other nodes over Tailscale, and Cilium's VXLAN tunnel runs on top of it. The two conflict in two ways. `talos/all/08-tailscale-cilium.yaml` fixes both with routing rules evaluated before Tailscale's own (5210+).
+`talos-3` and `talos-4` reach the other nodes over Tailscale, and Cilium's VXLAN tunnel runs on top of it. The two conflict in two ways. `talos/all/08-tailscale-cilium.yaml` fixes both with routing rules evaluated before Tailscale's own (5210+).
 
 | Rule | Problem | Fix |
 |------|---------|-----|
@@ -196,4 +197,17 @@ flux get kustomizations
 
 ## talos-3 (remote, temporary)
 
-talos-3 is installed away from the cluster LAN (DHCP, `talos/node/talos-3/05-network.yaml.tpl`) and joins over Tailscale: its kubelet node IP is its Tailscale address. It reaches talos-1, talos-2 and the NAS on their `192.168.1.x` addresses through `/32` subnet routes that talos-1 and talos-2 advertise (`TS_ROUTES`, `node/<host>/03-tailscale.yaml.tpl`; the NAS address is `data.nasIP` in `topf.yaml`). Approve the routes in the Tailscale admin console. Only talos-3 accepts them (`--accept-routes`), so the remote site's own `192.168.1.x` hosts stay reachable. When talos-3 moves onto the cluster LAN, remove `--accept-routes` (`07-tailscale.yaml.tpl`) and the resolver override (`06-resolver.yaml`), and give it a static address like the other nodes.
+talos-3 is installed away from the cluster LAN (DHCP, `talos/node/talos-3/05-network.yaml.tpl`) and joins over Tailscale: its kubelet node IP is its Tailscale address. It reaches talos-1, talos-2 and the NAS on their `192.168.1.x` addresses through `/32` subnet routes that talos-1 and talos-2 advertise (`TS_ROUTES`, `node/<host>/03-tailscale.yaml.tpl`; the NAS address is `data.nasIP` in `topf.yaml`). Approve the routes in the Tailscale admin console. Only talos-3 and talos-4 accept them (`--accept-routes`), so the remote site's own `192.168.1.x` hosts stay reachable. When talos-3 moves onto the cluster LAN, remove `--accept-routes` (`07-tailscale.yaml.tpl`) and the resolver override (`06-resolver.yaml`), and give it a static address like the other nodes.
+
+## talos-4 (remote, permanent)
+
+talos-4 joins like talos-3: DHCP, Tailscale address as node IP, `--accept-routes`. Its site uses `192.168.128.0/24`, which doesn't overlap with the cluster LAN.
+
+It is the only node with the gVisor extension. `talos/node/talos-4/08-gvisor.yaml` raises `user.max_user_namespaces`, which gVisor needs and Talos sets to 0 by default.
+
+**Install** (erases the whole NVMe), from `talos/`, on the same LAN as the node booted in maintenance mode:
+
+1. Add the node's Tailscale auth key as `data.tsKey` with `sops topf.yaml`. Rendering fails without it.
+2. Register the schematic with the Image Factory, or the installer image can't be pulled: `topf --submit-to-factory schematic-ids`.
+3. `topf --nodes-filter talos-4 apply`
+4. Once it is on the tailnet, replace its `ip` in `topf.yaml` with its Tailscale address.

@@ -13,3 +13,7 @@ spec:
         name: tailscale
         namespace: tailscale
       version: 1.106.6
+  values:
+    proxyConfig:
+      # Defined in infrastructure/configs/tailscale
+      defaultProxyClass: fr-north1

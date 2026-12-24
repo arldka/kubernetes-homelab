@@ -54,7 +54,8 @@ spec:
         main:
           enabled: true
           className: tailscale
-          annotations: {}
+          annotations:
+            tailscale.com/proxy-class: near-immich
           hosts:
           - host: immich
             paths:

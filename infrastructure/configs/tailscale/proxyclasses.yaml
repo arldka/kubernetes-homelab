@@ -1,0 +1,97 @@
+# Placement of the Tailscale proxy pods. A proxy at another site than its app sends all its
+# traffic across the site link twice. These are preferences: a proxy can still start elsewhere.
+# They only apply when a proxy starts, so restart it if its app moved.
+---
+# Default (proxyConfig.defaultProxyClass in the operator's HelmRelease).
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: fr-north1
+spec:
+  statefulSet:
+    pod:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - fr-north1
+---
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: near-jellyfin
+spec:
+  statefulSet:
+    pod:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 50
+            preference:
+              matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - fr-north1
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              namespaces:
+              - media-server
+              labelSelector:
+                matchLabels:
+                  app: jellyfin
+---
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: near-immich
+spec:
+  statefulSet:
+    pod:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 50
+            preference:
+              matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - fr-north1
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              namespaces:
+              - immich
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: server
+---
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: near-grafana
+spec:
+  statefulSet:
+    pod:
+      affinity:
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              namespaces:
+              - monitoring
+              labelSelector:
+                matchLabels:
+                  app: grafana

@@ -56,6 +56,9 @@ spec:
                   valueFrom:
                     secretKeyRef: {name: grafana-admin, key: password}
   ingress:
+    metadata:
+      annotations:
+        tailscale.com/proxy-class: near-grafana
     spec:
       ingressClassName: tailscale
       defaultBackend:

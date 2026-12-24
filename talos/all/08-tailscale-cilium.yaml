@@ -14,11 +14,12 @@ fwMask: 16711680 # 0xff0000
 action: unreachable
 ---
 # Cilium stores the pod identity in the packet mark. When (identity % 256) == 8 it looks like
-# Tailscale's mark, so tunnel packets to a remote node skip Tailscale and are lost. Send
-# them to Tailscale's table: 0x400 is Cilium's tunnel mark, which tailscaled never sets.
+# Tailscale's mark, so its packets to a remote node skip Tailscale and are lost. Send them to
+# Tailscale's table. Bit 0x400 is set in Cilium's marks for tunnel packets (0x400) and for
+# packets from a pod to a node (0xf00), and tailscaled never sets it.
 apiVersion: v1alpha1
 kind: RoutingRuleConfig
 name: "5201"
 table: "52"
 fwMark: 525312 # 0x80400
-fwMask: 16715520 # 0xff0f00
+fwMask: 16712704 # 0xff0400

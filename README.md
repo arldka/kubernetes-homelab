@@ -50,7 +50,7 @@ kubectl -n longhorn-system patch nodes.longhorn.io <host> --type merge -p '{"spe
 | Rule | Problem | Fix |
 |------|---------|-----|
 | 5200 | tailscaled offers every local address to its peers, including `cilium_host` (`10.244.x.x`). That address is only reachable through Tailscale, so using it loops. Seen as a 6-7 s cut every 69 s, per peer. | Tailscale's own packets (mark `0x80000/0xff0000`) can't reach the pod network. |
-| 5201 | Cilium stores the pod identity in the packet mark. When `identity % 256 == 8`, tunnel packets look like Tailscale's own, skip its routes and are lost: that pod can't reach the other site at all. | Tunnel packets with that mark (`0x80400/0xff0f00`) use Tailscale's table, 52. |
+| 5201 | Cilium stores the pod identity in the packet mark. When `identity % 256 == 8`, its packets to a remote node look like Tailscale's own, skip its routes and are lost: that pod can't reach the other site at all. | Cilium's packets with that mark (`0x80400/0xff0400`) use Tailscale's table, 52. This covers pod to pod and pod to node. |
 
 **Symptoms:** Longhorn replicas failing with `R/W Timeout. No response received in 8s`, controllers on `talos-3` losing leader election, or a single pod with no network.
 
@@ -66,7 +66,7 @@ talosctl -n <node> logs ext-tailscale --tail 3000 | grep 'now using 10.244'
 kubectl get ciliumidentities -o name | awk -F/ '$2 % 256 == 8'
 ```
 
-**Test on 2026-12-23**, with the rules on `talos-3` only: it switched to a pod address 19 times in the 11 minutes before and 0 times in the 6 minutes after. One probe per second for 5 minutes, both ways between `talos-3` and each other node, had no failures. Rule 5201 was checked with `ip route get`, not with a live pod that has such an identity.
+**Test on 2026-12-23**, with the rules on `talos-3` only: it switched to a pod address 19 times in the 11 minutes before and 0 times in the 6 minutes after. One probe per second for 5 minutes, both ways between `talos-3` and each other node, had no failures. The first version of rule 5201 (mask `0xff0f00`) missed traffic from a pod to a node, which kept the Grafana proxy from starting on `talos-3`.
 
 If the pod CIDR changes, update rule 5200. Rule 5200 can go once Tailscale can ignore interfaces itself (PR 17762 below). Both can go if no node depends on Tailscale for cluster traffic.
 

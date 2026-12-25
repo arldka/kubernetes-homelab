@@ -8,7 +8,7 @@ spec:
     repository: victoriametrics/victoria-logs
     tag: v1.56.0@sha256:66f069eca6c23ac2480e4344df62e70875834d90659d54897ab8ab46380ab673
     pullPolicy: Always
-  retentionPeriod: "15"
+  retentionPeriod: 90d
   removePvcAfterDelete: true
   # The volume is pinned to the same region, see "Regions and storage placement" in the README.
   affinity:

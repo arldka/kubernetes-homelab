@@ -10,4 +10,5 @@ kind: ExtensionServiceConfig
 name: tailscale
 environment:
   - TS_AUTHKEY={{ .Node.Data.tsKey }}
+  - TS_TAILSCALED_EXTRA_ARGS=--port=41641
   - TS_EXTRA_ARGS=--accept-routes

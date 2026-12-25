@@ -1,0 +1,54 @@
+# 0.x: `^0.3.0` means 0.3.x only, a new minor is bumped by hand.
+name: generic-device-plugin
+pipelineid: generic-device-plugin
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update generic-device-plugin'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: infrastructure/controllers/generic-device-plugin/daemonset.yaml
+      key: $.spec.template.spec.containers[0].image
+    transformers:
+      - findsubmatch:
+          pattern: ':(\d+\.\d+\.\d+)@'
+          captureindex: 1
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: squat/generic-device-plugin
+      tagfilter: ^\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+  digest:
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: squat/generic-device-plugin
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update generic-device-plugin
+    kind: yaml
+    scmid: default
+    sourceid: digest
+    spec:
+      file: infrastructure/controllers/generic-device-plugin/daemonset.yaml
+      key: $.spec.template.spec.containers[0].image
+    transformers:
+      - addprefix: 'docker.io/squat/generic-device-plugin:'

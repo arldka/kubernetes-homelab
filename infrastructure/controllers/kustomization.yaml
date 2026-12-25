@@ -6,6 +6,7 @@ resources:
 - cnpg
 - csi-driver-nfs
 - garage
+- generic-device-plugin
 - grafana-operator
 - longhorn
 - pocket-id

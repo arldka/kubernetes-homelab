@@ -27,6 +27,7 @@ Nodes carry the standard `topology.kubernetes.io/region` label, set in `talos/no
 | `fr-west1`  | Remote site | `talos-3`, `talos-4`               |
 
 - **Apps that use the NAS** require `fr-north1` through nodeAffinity. So does `immich-pg`, to stay next to immich-server.
+- **VictoriaLogs and VictoriaMetrics** also require `fr-north1`, to keep their replicas off the slow link between the sites.
 - **Everything else** can run on any node.
 
 | StorageClass          | Use for                 | Replicas | Data locality |
@@ -151,7 +152,7 @@ Never commit plaintext secrets. CI runs GitLab secret detection on every push.
 
 | Component | Policy |
 |-----------|--------|
-| `talos`, `kubernetes`, `cnpg` | One MR at a time: newest patch of the next minor, or of the current minor if there is none. Never automerged. **Merging Talos or Kubernetes does not upgrade the cluster: run `topf upgrade`.** |
+| `talos`, `kubernetes`, `cnpg` | One MR at a time: newest patch of the next minor, or of the current minor if there is none. Never automerged. **Merging Talos or Kubernetes does not upgrade the cluster:** see [Talos (topf)](#talos-topf). |
 | `immich`, `immich-postgres`, `adventurelog-postgres`, `updatecli` | Take every release, never automerged (migrations, `ALTER EXTENSION`, the pipeline's own write token) |
 | `cloudflared` | Calendar versions: takes everything, automerged |
 | `adventurelog`, `metrics-server`, `victoria-metrics-operator`, `*-datasource` | 0.x: `^0.14.0` means 0.14.x, so minors are bumped by hand |
@@ -177,7 +178,8 @@ GITHUB_TOKEN=... updatecli compose diff --local-checkout   # dry run on local fi
 Run these from `talos/` with the age key available. See the topf documentation for the exact commands and flags.
 
 - **Config changes:** edit the patches or `topf.yaml`, then apply with topf.
-- **Talos or Kubernetes upgrades:** bump `talosVersion` or `kubernetesVersion` in `topf.yaml`, then run `topf upgrade`.
+- **Talos upgrades:** bump `talosVersion` in `topf.yaml`, then run `topf --nodes-filter '^<host>$' upgrade --drain-timeout 15m` for one node at a time, `talos-1` last. After each changed node, topf waits for the Longhorn volumes to be healthy (`longhorn-healthy.sh`). Run `topf apply` once all nodes are upgraded.
+- **Kubernetes upgrades:** run `talosctl -n <talos-1 ip> upgrade-k8s --to <version>` (first with `--dry-run`), then set `kubernetesVersion` in `topf.yaml`, or the next `topf apply` downgrades it. `topf upgrade` doesn't upgrade Kubernetes.
 - **Where topf connects:** each node's `ip` is used for the Talos API. `clusterEndpoint` is used for Kubernetes API access, such as draining nodes. Both must be reachable from where you run topf. If you run it over Tailscale, use the MagicDNS names, not LAN addresses.
 - **Control-plane upgrades:** there is a single control plane, so the API is down while `talos-1` reboots. Keep LAN or console access in case the Tailscale extension doesn't come back.
 

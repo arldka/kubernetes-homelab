@@ -1,6 +1,6 @@
 # One merge request at a time: the newest patch of the next minor if it exists,
 # otherwise the newest patch of the deployed minor. Never automerged: merging
-# does not upgrade the cluster, `topf upgrade` does.
+# does not upgrade the cluster, `talosctl upgrade-k8s` does.
 name: kubernetes
 pipelineid: kubernetes
 actions:
@@ -14,7 +14,7 @@ actions:
       removesourcebranch: true
       labels:
         - dependencies
-      body: Check the Talos support matrix, then run `topf upgrade` after merging.
+      body: Check the Talos support matrix, then run `talosctl upgrade-k8s` before merging.
 sources:
   currentMinor:
     name: deployed minor of kubernetes

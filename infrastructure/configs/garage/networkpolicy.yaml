@@ -1,0 +1,53 @@
+# Default deny in both directions. A single Garage node opens no connection
+# itself, and the node mounts the NFS share, not the pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+---
+# The operator uses the admin API, and the S3 API for bucket lifecycle rules.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-operator
+spec:
+  podSelector:
+    matchLabels:
+      garage.rajsingh.info/cluster: garage
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: garage-operator
+    ports:
+    - protocol: TCP
+      port: 3903
+    - protocol: TCP
+      port: 3900
+---
+# S3 only, for namespaces that carry this label.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-s3-clients
+spec:
+  podSelector:
+    matchLabels:
+      garage.rajsingh.info/cluster: garage
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          garage-s3-client: "true"
+    ports:
+    - protocol: TCP
+      port: 3900

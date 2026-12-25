@@ -1,0 +1,78 @@
+apiVersion: garage.rajsingh.info/v1beta2
+kind: GarageCluster
+metadata:
+  name: garage
+  namespace: garage
+  annotations:
+    # Removing this file must not delete the store that holds the backups.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
+  zone: fr-north1
+  replication:
+    # One Garage node: the NAS holds the only copy of the objects.
+    factor: 1
+  database:
+    engine: lmdb
+  admin:
+    adminTokenSecretRef:
+      name: garage-admin-token
+      key: admin-token
+  network:
+    # From SOPS, under another name than the old Garage's garage-rpc-secret, which
+    # the operator refuses to reuse. It can't be changed once the cluster exists.
+    rpcSecretRef:
+      name: garage-rpc
+      key: rpc-secret
+  security:
+    # fsGroup makes the mounted secrets group-readable (0640), which Garage
+    # refuses by default. Only this pod's own group can read them.
+    allowInsecureSecretPermissions: true
+  storage:
+    replicas: 1
+    # LMDB needs a real disk, not NFS.
+    metadata:
+      size: 5Gi
+      storageClassName: longhorn-fr-north1
+    data:
+      size: 1Ti
+      storageClassName: nfs-csi
+    # There is no other replica to repair from after a crash.
+    metadataFsync: true
+    dataFsync: true
+    # Snapshots go to the NAS, next to the objects, so that Garage can be
+    # restored without Longhorn.
+    metadataAutoSnapshotInterval: 6h
+    metadataSnapshotsDir: /data/data/meta-snapshots
+    # With a single pod, a budget would only block node drains.
+    podDisruptionBudget:
+      enabled: false
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+          - matchExpressions:
+            - key: topology.kubernetes.io/region
+              operator: In
+              values:
+              - fr-north1
+    securityContext:
+      fsGroup: 1000
+      fsGroupChangePolicy: OnRootMismatch
+      runAsGroup: 1000
+      runAsNonRoot: true
+      runAsUser: 1000
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+        - ALL
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        memory: 1Gi

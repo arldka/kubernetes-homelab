@@ -1,0 +1,32 @@
+# One bucket and one key per backup source, so that a leaked key only reaches
+# its own backups. Nothing uses this one yet.
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageBucket
+metadata:
+  name: longhorn-backups
+spec:
+  clusterRef:
+    name: garage
+  deletionPolicy: Retain
+  quotas:
+    # The NAS share doesn't enforce the size of the data PVC.
+    maxSize: 500Gi
+---
+# Writes the credentials to the Secret longhorn-backups, with the key names
+# that Longhorn expects.
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageKey
+metadata:
+  name: longhorn-backups
+spec:
+  clusterRef:
+    name: garage
+  bucketPermissions:
+  - bucketRef:
+      name: longhorn-backups
+    read: true
+    write: true
+  secretTemplate:
+    accessKeyIdKey: AWS_ACCESS_KEY_ID
+    secretAccessKeyKey: AWS_SECRET_ACCESS_KEY
+    endpointKey: AWS_ENDPOINTS

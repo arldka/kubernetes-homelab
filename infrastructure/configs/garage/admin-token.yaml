@@ -1,0 +1,9 @@
+# Generates the token that the operator uses to manage the cluster.
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageAdminToken
+metadata:
+  name: garage-admin-token
+  namespace: garage
+spec:
+  clusterRef:
+    name: garage

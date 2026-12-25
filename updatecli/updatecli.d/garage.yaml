@@ -1,5 +1,5 @@
-# Stays on the deployed major: a new major is bumped by hand.
-# garage.yaml holds several documents, so the target is a text match.
+# Stays on the deployed major: a new major is bumped by hand, and only once
+# garage-operator supports it.
 name: garage
 pipelineid: garage
 actions:
@@ -16,21 +16,21 @@ actions:
         - automerge
 sources:
   current:
-    kind: file
+    kind: yaml
     scmid: default
     spec:
-      file: infrastructure/controllers/garage/garage.yaml
-      matchpattern: 'dxflrs/amd64_garage:v[0-9]+\.[0-9]+\.[0-9]+'
+      file: infrastructure/configs/garage/cluster.yaml
+      key: $.spec.image
     transformers:
       - findsubmatch:
-          pattern: ':v(\d+\.\d+\.\d+)'
+          pattern: ':v(\d+\.\d+\.\d+)@'
           captureindex: 1
   latest:
     kind: dockerimage
     dependson:
       - current
     spec:
-      image: dxflrs/amd64_garage
+      image: dxflrs/garage
       tagfilter: ^v\d+\.\d+\.\d+$
       versionfilter:
         kind: semver
@@ -40,16 +40,16 @@ sources:
     dependson:
       - latest
     spec:
-      image: dxflrs/amd64_garage
+      image: dxflrs/garage
       tag: '{{ source "latest" }}'
 targets:
   image:
     name: update garage
-    kind: file
+    kind: yaml
     scmid: default
     sourceid: digest
     spec:
-      file: infrastructure/controllers/garage/garage.yaml
-      matchpattern: 'dxflrs/amd64_garage:v[0-9]+\.[0-9]+\.[0-9]+@sha256:[0-9a-f]+'
+      file: infrastructure/configs/garage/cluster.yaml
+      key: $.spec.image
     transformers:
-      - addprefix: 'dxflrs/amd64_garage:'
+      - addprefix: 'dxflrs/garage:'

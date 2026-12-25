@@ -10,6 +10,16 @@ spec:
     pullPolicy: Always
   retentionPeriod: "30"
   removePvcAfterDelete: true
+  # The volume is pinned to the same region, see "Regions and storage placement" in the README.
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                  - fr-north1
   selectAllByDefault: true
   storage:
     accessModes:

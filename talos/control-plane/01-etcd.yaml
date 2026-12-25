@@ -1,0 +1,6 @@
+apiVersion: v1alpha1
+kind: EtcdMemberConfig
+advertisedSubnets:
+  - 192.168.1.0/24
+extraArgs:
+  listen-metrics-urls: http://0.0.0.0:2381

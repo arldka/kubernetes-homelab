@@ -2,7 +2,8 @@ clusterName: homelab
 clusterEndpoint: https://talos-1.tail58a1f.ts.net:6443
 kubernetesVersion: 1.37.4
 platform: metal
-talosVersion: 1.14.9
+talosVersion: 1.15.0
+healthcheckProvider: ./longhorn-healthy.sh
 data:
   tailnetName: ENC[AES256_GCM,data:w9kfGyw3OOLwtXHYfZ53eg==,iv:I99R4ftfkVTU9yybQNiYnyts8XHKLglmSv5A66InGqw=,tag:4SCsVIkGMcjZCktqngZj1Q==,type:str]
   nasIP: ENC[AES256_GCM,data:jaRkQGicniDde25NLQ==,iv:V1t5IJgTAwbwsTPEkoDZCZs6OVVeJw3WE9kn39Ws9uY=,tag:sfqpNIw3+IHdKjw9atdcHw==,type:str]

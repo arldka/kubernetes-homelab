@@ -45,6 +45,15 @@ PVCs created before these classes keep `storageClassName: longhorn`, which is im
 kubectl -n longhorn-system patch nodes.longhorn.io <host> --type merge -p '{"spec":{"tags":["<region>"]}}'
 ```
 
+## Ingress firewall
+
+`talos/all/09-firewall.yaml.tpl` (all nodes) and `talos/control-plane/06-firewall.yaml.tpl` (`talos-1`) block every incoming connection to the nodes that they don't list. Traffic between pods and services is not affected.
+
+- **A new pod with `hostNetwork` or `hostPort`** needs its port added there, or other machines can't reach it.
+- **A second control plane node** also needs ports 2379-2380 (etcd).
+- **Tailscale** must keep listening on port 41641, set by `--port` in the Tailscale patches.
+- **Test changes** on one node at a time with `topf --nodes-filter '^<host>$' apply --mode=try`, which reverts after one minute.
+
 ## Tailscale and Cilium on remote nodes
 
 `talos-3` and `talos-4` reach the other nodes over Tailscale, and Cilium's VXLAN tunnel runs on top of it. The two conflict in two ways. `talos/all/08-tailscale-cilium.yaml` fixes both with routing rules evaluated before Tailscale's own (5210+).

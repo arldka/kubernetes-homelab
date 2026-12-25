@@ -4,5 +4,6 @@ resources:
   - media-server-ks.yaml
   - media-server-gitrepo.yaml
   - ../base/immich
+  - ../base/litellm
   - ../base/paperless
 # - ../base/adventurelog # Removes adventurelog for now as it doesnt match current usecase.

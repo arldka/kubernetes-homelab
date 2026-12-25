@@ -1,0 +1,61 @@
+# LTS line: `~1.108.35` means 1.108.x only, the next LTS line is bumped by hand (every
+# 12 weeks, see the release cycle in the LiteLLM docs). Never automerged: it holds the
+# provider keys, its releases were compromised twice in 2026, and it migrates its database.
+name: litellm
+pipelineid: litellm
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update litellm'
+    spec:
+      automerge: false
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+      body: |
+        Before merging, read the release notes and verify the signature of the new digest:
+        cosign verify --certificate-identity https://github.com/BerriAI/project-releaser/.github/workflows/release.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com ghcr.io/berriai/litellm-non_root@sha256:DIGEST
+        A valid signature does not prove a clean release: 1.107.0 was signed too. Unless it fixes a vulnerability, wait a few days.
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: apps/base/litellm/deployment.yaml
+      documentindex: 0
+      key: $.spec.template.spec.containers[0].image
+    transformers:
+      - findsubmatch:
+          pattern: ':v(\d+\.\d+\.\d+)@'
+          captureindex: 1
+  latest:
+    kind: dockerimage
+    dependson:
+      - current
+    spec:
+      image: ghcr.io/berriai/litellm-non_root
+      tagfilter: ^v\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '~{{ source "current" }}'
+  digest:
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: ghcr.io/berriai/litellm-non_root
+      tag: '{{ source "latest" }}'
+targets:
+  image:
+    name: update litellm
+    kind: yaml
+    scmid: default
+    sourceid: digest
+    spec:
+      file: apps/base/litellm/deployment.yaml
+      documentindex: 0
+      key: $.spec.template.spec.containers[0].image
+    transformers:
+      - addprefix: 'ghcr.io/berriai/litellm-non_root:'

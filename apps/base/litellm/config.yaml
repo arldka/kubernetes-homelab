@@ -1,0 +1,30 @@
+# LiteLLM proxy config. A setting listed here wins over the UI, which can't change it.
+# Models and provider API keys are added in the UI and stored in the database,
+# encrypted with LITELLM_SALT_KEY.
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  store_model_in_db: true
+
+  # Only members of this Pocket ID group can sign in. Checked before a user is created.
+  ui_access_mode:
+    type: restricted_sso_group
+    restricted_sso_group: litellm_admins
+    sso_group_jwt_field: groups
+  # No password login (admin + master key) next to SSO.
+  # Way back in if SSO breaks: set this to false, then sign in at /fallback/login.
+  disable_password_login_when_sso_enabled: true
+
+  # Usage and cost are logged per request, prompts and responses are not.
+  store_prompts_in_spend_logs: false
+  maximum_spend_logs_retention_period: 90d
+
+litellm_settings:
+  request_timeout: 600 # seconds, the default is 6000
+
+# Models can also be declared here (read-only in the UI). The API key then comes from
+# an env variable: add it to litellm-secret and to the Deployment.
+# model_list:
+#   - model_name: claude-sonnet
+#     litellm_params:
+#       model: anthropic/claude-sonnet-5-6
+#       api_key: os.environ/ANTHROPIC_API_KEY

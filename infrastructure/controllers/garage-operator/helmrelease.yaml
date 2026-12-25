@@ -1,0 +1,22 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: garage-operator
+  namespace: garage-operator
+spec:
+  interval: 10m
+  # The webhooks need a certificate from cert-manager.
+  dependsOn:
+  - name: cert-manager
+    namespace: cert-manager
+  chartRef:
+    kind: OCIRepository
+    name: garage-operator
+  values:
+    # By default the operator can read and write every Secret in the cluster.
+    # Add a namespace here before creating a GarageKey in it.
+    watchNamespaces:
+    - garage
+    resources:
+      limits:
+        cpu: null

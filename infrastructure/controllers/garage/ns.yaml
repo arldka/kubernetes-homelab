@@ -1,6 +1,11 @@
+# Garage itself is in infrastructure/configs/garage. The namespace stays here
+# because its secrets are applied before Garage.
 apiVersion: v1
 kind: Namespace
 metadata:
   name: garage
+  annotations:
+    # Deleting the namespace deletes the PVCs, and nfs-csi then erases the data.
+    kustomize.toolkit.fluxcd.io/prune: disabled
   labels:
     pod-security.kubernetes.io/enforce: restricted

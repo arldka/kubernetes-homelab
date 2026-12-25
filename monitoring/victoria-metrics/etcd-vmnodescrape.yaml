@@ -10,8 +10,10 @@ spec:
   interval: 30s
   scrapeTimeout: 20s
   selector:
-    matchLabels:
-      node-role.kubernetes.io/control-plane: ""
+    # Not matchLabels with an empty value: that also matches nodes without the label.
+    matchExpressions:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
   relabelConfigs:
     - action: labelmap
       regex: __meta_kubernetes_node_label_(.+)

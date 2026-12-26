@@ -29,6 +29,9 @@ spec:
           - name: snapshot
             image: ghcr.io/siderolabs/talosctl:v1.15.0@sha256:b11cfd5c80686481e074072dfa07c4588336285be0de42dde7e67f047f857533
             args:
+            # Not the default talos.default Service: Talos only creates it once it can resolve
+            # the cluster endpoint, and its own resolver doesn't know the tailnet name.
+            - --endpoints=192.168.1.52
             - --nodes=192.168.1.52
             - etcd
             - snapshot

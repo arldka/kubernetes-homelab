@@ -71,6 +71,9 @@ spec:
   backupOwnerReference: self
   cluster:
     name: pocket-id-pg
+  # Not from the standby (default): it doesn't wait for the last WAL file, so the backup
+  # couldn't be restored until the primary archives it, up to archive_timeout later.
+  target: primary
   method: plugin
   pluginConfiguration:
     name: barman-cloud.cloudnative-pg.io

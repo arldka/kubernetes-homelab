@@ -59,3 +59,18 @@ spec:
         memory: 128Mi
       limits:
         memory: 512Mi
+---
+# Daily base backup. WAL is archived all the time in between.
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: pocket-id-pg
+  namespace: pocket-id
+spec:
+  schedule: "0 45 2 * * *" # with seconds
+  backupOwnerReference: self
+  cluster:
+    name: pocket-id-pg
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

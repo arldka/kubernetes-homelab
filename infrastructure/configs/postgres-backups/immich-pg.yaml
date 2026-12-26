@@ -59,3 +59,18 @@ spec:
         memory: 128Mi
       limits:
         memory: 512Mi
+---
+# Daily base backup. WAL is archived all the time in between.
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: immich-pg
+  namespace: immich
+spec:
+  schedule: "0 15 2 * * *" # with seconds
+  backupOwnerReference: self
+  cluster:
+    name: immich-pg
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

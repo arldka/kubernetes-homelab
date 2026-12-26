@@ -59,3 +59,18 @@ spec:
         memory: 128Mi
       limits:
         memory: 512Mi
+---
+# Daily base backup. WAL is archived all the time in between.
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: litellm-pg
+  namespace: litellm
+spec:
+  schedule: "0 30 2 * * *" # with seconds
+  backupOwnerReference: self
+  cluster:
+    name: litellm-pg
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

@@ -19,7 +19,15 @@ spec:
       - CREATE EXTENSION IF NOT EXISTS vchord CASCADE;
       - CREATE EXTENSION IF NOT EXISTS cube CASCADE;
       - CREATE EXTENSION IF NOT EXISTS earthdistance CASCADE;
+  plugins:
+  - name: barman-cloud.cloudnative-pg.io
+    isWALArchiver: true
+    parameters:
+      barmanObjectName: immich-pg-backups # infrastructure/configs/postgres-backups
   postgresql:
+    parameters:
+      # Default 5min. Each switch is 16 MB of WAL, kept on the volume while Garage is down.
+      archive_timeout: 1h
     shared_preload_libraries:
     - vchord.so
   affinity:

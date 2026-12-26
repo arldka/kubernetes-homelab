@@ -12,6 +12,15 @@ patches:
     kind: Deployment
     namespace: flux-system
   path: lower-resources.yaml
+# Garage's webhook refuses buckets and keys from other namespaces until the grant exists.
+# Without its own stage, the grant is never applied: everything is dry-run together first.
+- target:
+    kind: Deployment
+    name: kustomize-controller
+  patch: |-
+    - op: add
+      path: /spec/template/spec/containers/0/args/-
+      value: --custom-apply-stage-kinds=garage.rajsingh.info/GarageReferenceGrant
 #- patch: |
 #    - op: add
 #      path: /spec/template/spec/containers/0/env/0

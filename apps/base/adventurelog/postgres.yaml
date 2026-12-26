@@ -5,7 +5,7 @@ metadata:
   namespace: adventurelog
 spec:
   instances: 1
-  imageName: ghcr.io/cloudnative-pg/postgis:17-3.7-system-trixie@sha256:fdedbbebac318d49f3b5676282a27534177b96cfe343f75d289fc6b2d2e45891
+  imageName: ghcr.io/cloudnative-pg/postgis:17-3.7-system-trixie@sha256:63668c215625d06dce4ad18a03c29315514e26dac0811d7dff56a3c2bf1dca3d
   bootstrap:
     initdb:
       database: adventurelog

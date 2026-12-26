@@ -192,6 +192,8 @@ Everything ends up on the NAS. **Nothing is off-site yet, and the files that alr
 
 etcd and Longhorn write to the NAS directly, so their backups can be read without a running cluster. Garage couldn't offer that: it needs Longhorn.
 
+Databases go to Garage with CloudNativePG's Barman Cloud plugin: WAL continuously, a base backup daily from 02:00, kept 14 days (`infrastructure/configs/postgres-backups/`). If Garage is down for long, WAL fills the database volume and stops the database: check `kubectl get cluster -A` after a Garage problem.
+
 **Back up another Longhorn volume:** add the labels `recurring-job.longhorn.io/source: enabled` and `recurring-job-group.longhorn.io/backup: enabled` to its PVC. Logs, metrics and caches are left out on purpose.
 
 **Restore etcd** on a reinstalled talos-1, instead of a normal bootstrap (needs the age private key):
@@ -202,6 +204,23 @@ talosctl -n <talos-1 ip> bootstrap --recover-from=./etcd.snapshot
 ```
 
 **Restore a volume:** Longhorn UI > Backups > Restore, then create the PV and PVC from the restored volume.
+
+**Restore a database** into a new cluster next to the old one, then point the app to it or copy the data. Use the same `imageName`, and add `recoveryTarget.targetTime` under `recovery` for a point in time:
+
+```yaml
+spec:
+  instances: 1
+  bootstrap:
+    recovery:
+      source: origin
+  externalClusters:
+  - name: origin
+    plugin:
+      name: barman-cloud.cloudnative-pg.io
+      parameters:
+        barmanObjectName: <name>-pg-backups
+        serverName: <name>-pg
+```
 
 ## Operating the cluster
 

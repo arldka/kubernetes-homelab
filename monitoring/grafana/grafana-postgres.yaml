@@ -11,6 +11,15 @@ spec:
     initdb:
       database: grafana
       owner: grafana
+  plugins:
+  - name: barman-cloud.cloudnative-pg.io
+    isWALArchiver: true
+    parameters:
+      barmanObjectName: grafana-pg-backups # infrastructure/configs/postgres-backups
+  postgresql:
+    parameters:
+      # Default 5min. Each switch is 16 MB of WAL, kept on the volume while Garage is down.
+      archive_timeout: 1h
   storage:
     size: 2Gi
   resources:

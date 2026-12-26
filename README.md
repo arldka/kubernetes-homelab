@@ -124,7 +124,7 @@ Files ending in `.tpl` in `talos/` are Go templates. They are rendered per node 
 | `infrastructure-controllers`| `./infrastructure/controllers` | yes |
 | `infrastructure-configs`    | `./infrastructure/configs`  | yes   |
 | `monitoring`                | `./monitoring`              | yes   |
-| `apps`                      | `./apps/homelab`            | no    |
+| `apps`                      | `./apps/homelab`            | yes   |
 
 ## Secrets
 
@@ -164,8 +164,9 @@ Never commit plaintext secrets. CI runs GitLab secret detection on every push.
 | `talos`, `kubernetes`, `cnpg` | One MR at a time: newest patch of the next minor, or of the current minor if there is none. Never automerged. **Merging Talos or Kubernetes does not upgrade the cluster:** see [Talos (topf)](#talos-topf). |
 | `immich`, `immich-postgres`, `adventurelog-postgres`, `updatecli` | Take every release, never automerged (migrations, `ALTER EXTENSION`, the pipeline's own write token) |
 | `cloudflared` | Calendar versions: takes everything, automerged |
-| `adventurelog`, `metrics-server`, `victoria-metrics-operator`, `*-datasource` | 0.x: `^0.14.0` means 0.14.x, so minors are bumped by hand |
-| `busybox` | Follows the `stable` tag, only the digest moves |
+| `adventurelog`, `metrics-server`, `plugin-barman-cloud`, `victoria-metrics-operator`, `*-datasource` | 0.x: `^0.14.0` means 0.14.x, so minors are bumped by hand |
+| `garage-operator` | 0.x, never automerged: minors change the CRDs |
+| `litellm` | LTS line only (1.108.x), never automerged (holds provider keys, compromised releases in 2026, migrations). The next LTS line is bumped by hand |
 
 **Add a component:** copy the closest file, change `name`, `pipelineid`, `title` and the file, key and image.
 
@@ -179,6 +180,28 @@ GITHUB_TOKEN=... updatecli compose diff --local-checkout   # dry run on local fi
 - Settings > Merge requests > **Pipelines must succeed**. Without it, an automerge can land before the `kustomize` job has checked the build.
 - CI variables `UPDATECLI_GITLAB_TOKEN` (scopes `api`, `write_repository`) and `GITHUB_TOKEN` (no scopes). Give `UPDATECLI_GITLAB_TOKEN` the environment scope `updatecli`, so that only `updatecli-apply` receives it.
 - A pipeline schedule. Failed pipelines are retried once. The job fails if they fail again, for example because a token expired. Updates that worked are still applied.
+
+## Backups
+
+Everything ends up on the NAS. **Nothing is off-site yet, and the files that already live on the NAS (Immich photos, media, Paperless documents) have no second copy.**
+
+| What | How | When (UTC) | Kept | Where |
+|------|-----|------------|------|-------|
+| etcd | `etcd-backup` CronJob, encrypted with the SOPS age key | 01:00 | 30 | NFS: `/volume1/Main/backups/etcd` |
+| Longhorn volumes that opt in | Longhorn `daily-backup` job | 01:30 | 14 | SMB: shared folder `longhorn-backups` (Longhorn needs NFSv4, the NAS only shares v3) |
+
+etcd and Longhorn write to the NAS directly, so their backups can be read without a running cluster. Garage couldn't offer that: it needs Longhorn.
+
+**Back up another Longhorn volume:** add the labels `recurring-job.longhorn.io/source: enabled` and `recurring-job-group.longhorn.io/backup: enabled` to its PVC. Logs, metrics and caches are left out on purpose.
+
+**Restore etcd** on a reinstalled talos-1, instead of a normal bootstrap (needs the age private key):
+
+```sh
+sops decrypt --input-type json --output-type binary etcd-<date>.snapshot.gz.sops | gunzip > etcd.snapshot
+talosctl -n <talos-1 ip> bootstrap --recover-from=./etcd.snapshot
+```
+
+**Restore a volume:** Longhorn UI > Backups > Restore, then create the PV and PVC from the restored volume.
 
 ## Operating the cluster
 

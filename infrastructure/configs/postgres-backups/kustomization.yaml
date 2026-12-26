@@ -1,0 +1,11 @@
+# Per database: a Garage bucket, the key to it and the ObjectStore that the Cluster refers to.
+# Kept out of the databases' own directories, because pocket-id is in infrastructure-controllers,
+# which also installs these CRDs.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- garage-grant.yaml
+- grafana-pg.yaml
+- immich-pg.yaml
+- litellm-pg.yaml
+- pocket-id-pg.yaml

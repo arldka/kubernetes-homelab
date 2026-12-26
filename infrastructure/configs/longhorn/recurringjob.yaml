@@ -1,0 +1,16 @@
+# Backs up only the volumes that opt in, with these two labels on their PVC:
+#   recurring-job.longhorn.io/source: enabled
+#   recurring-job-group.longhorn.io/backup: enabled
+# The target is set in infrastructure/controllers/longhorn/helmrelease.yaml.
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: daily-backup
+  namespace: longhorn-system
+spec:
+  task: backup
+  cron: "30 1 * * *"
+  groups:
+  - backup
+  retain: 14
+  concurrency: 2

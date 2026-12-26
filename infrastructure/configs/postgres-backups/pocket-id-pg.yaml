@@ -1,0 +1,61 @@
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageBucket
+metadata:
+  name: pocket-id-pg-backups
+  namespace: pocket-id
+spec:
+  clusterRef:
+    name: garage
+    namespace: garage
+  deletionPolicy: Retain
+---
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageKey
+metadata:
+  name: pocket-id-pg-backups
+  namespace: pocket-id
+spec:
+  clusterRef:
+    name: garage
+    namespace: garage
+  bucketPermissions:
+  - bucketRef:
+      name: pocket-id-pg-backups
+    read: true
+    write: true
+  secretTemplate:
+    accessKeyIdKey: ACCESS_KEY_ID
+    secretAccessKeyKey: SECRET_ACCESS_KEY
+    regionKey: REGION
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: pocket-id-pg-backups
+  namespace: pocket-id
+spec:
+  retentionPolicy: 14d
+  configuration:
+    destinationPath: s3://pocket-id-pg-backups/
+    endpointURL: http://garage.garage.svc.cluster.local:3900
+    s3Credentials:
+      accessKeyId:
+        name: pocket-id-pg-backups
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: pocket-id-pg-backups
+        key: SECRET_ACCESS_KEY
+      region:
+        name: pocket-id-pg-backups
+        key: REGION
+    data:
+      compression: gzip
+    wal:
+      compression: gzip
+  instanceSidecarConfiguration:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 128Mi
+      limits:
+        memory: 512Mi

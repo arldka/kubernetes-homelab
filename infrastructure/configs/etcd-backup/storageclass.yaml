@@ -1,0 +1,16 @@
+# Plain files on the NAS, readable without the cluster. Kept when the PVC is deleted.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: nfs-etcd-backup
+provisioner: nfs.csi.k8s.io
+parameters:
+  server: 192.168.1.200
+  share: /volume1/Main
+  subDir: backups/etcd
+  onDelete: retain
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+mountOptions:
+- nfsvers=3
+- nolock

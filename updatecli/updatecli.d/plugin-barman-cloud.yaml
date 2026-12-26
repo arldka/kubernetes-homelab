@@ -1,0 +1,48 @@
+# GitHub release referenced by URL in a kustomization. 0.x: `^0.16.0` means 0.16.x only, a new minor is bumped by hand.
+name: plugin-barman-cloud
+pipelineid: plugin-barman-cloud
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update plugin-barman-cloud'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: infrastructure/controllers/cnpg/kustomization.yaml
+      key: $.resources[1]
+    transformers:
+      - findsubmatch:
+          pattern: /download/v(\d+\.\d+\.\d+)/
+          captureindex: 1
+  latest:
+    kind: githubrelease
+    dependson:
+      - current
+    spec:
+      owner: cloudnative-pg
+      repository: plugin-barman-cloud
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+targets:
+  url:
+    name: update plugin-barman-cloud
+    kind: file
+    scmid: default
+    sourceid: latest
+    spec:
+      file: infrastructure/controllers/cnpg/kustomization.yaml
+      matchpattern: /download/v[0-9]+\.[0-9]+\.[0-9]+/
+    transformers:
+      - addprefix: /download/
+      - addsuffix: /

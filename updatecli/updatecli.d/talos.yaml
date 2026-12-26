@@ -55,6 +55,14 @@ sources:
         pattern: '{{ source "currentMinor" }} || {{ source "nextMinor" }}'
     transformers:
       - trimprefix: v
+  talosctlDigest:
+    name: digest of the talosctl image
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: ghcr.io/siderolabs/talosctl
+      tag: 'v{{ source "latest" }}'
 targets:
   version:
     name: update talos
@@ -64,3 +72,13 @@ targets:
     spec:
       file: talos/topf.yaml
       key: $.talosVersion
+  etcdBackup:
+    name: update talosctl in the etcd backup job
+    kind: yaml
+    scmid: default
+    sourceid: talosctlDigest
+    spec:
+      file: infrastructure/configs/etcd-backup/cronjob.yaml
+      key: $.spec.jobTemplate.spec.template.spec.initContainers[0].image
+    transformers:
+      - addprefix: 'ghcr.io/siderolabs/talosctl:'

@@ -1,0 +1,7 @@
+# Lets the etcd backup job take snapshots through the Talos API. This role can't do anything else.
+apiVersion: v1alpha1
+kind: KubeTalosAPIAccessConfig
+allowedRoles:
+  - os:etcd:backup
+allowedKubernetesNamespaces:
+  - etcd-backup

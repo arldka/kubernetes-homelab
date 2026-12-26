@@ -1,0 +1,61 @@
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageBucket
+metadata:
+  name: immich-pg-backups
+  namespace: immich
+spec:
+  clusterRef:
+    name: garage
+    namespace: garage
+  deletionPolicy: Retain
+---
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageKey
+metadata:
+  name: immich-pg-backups
+  namespace: immich
+spec:
+  clusterRef:
+    name: garage
+    namespace: garage
+  bucketPermissions:
+  - bucketRef:
+      name: immich-pg-backups
+    read: true
+    write: true
+  secretTemplate:
+    accessKeyIdKey: ACCESS_KEY_ID
+    secretAccessKeyKey: SECRET_ACCESS_KEY
+    regionKey: REGION
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: immich-pg-backups
+  namespace: immich
+spec:
+  retentionPolicy: 14d
+  configuration:
+    destinationPath: s3://immich-pg-backups/
+    endpointURL: http://garage.garage.svc.cluster.local:3900
+    s3Credentials:
+      accessKeyId:
+        name: immich-pg-backups
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: immich-pg-backups
+        key: SECRET_ACCESS_KEY
+      region:
+        name: immich-pg-backups
+        key: REGION
+    data:
+      compression: gzip
+    wal:
+      compression: gzip
+  instanceSidecarConfiguration:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 128Mi
+      limits:
+        memory: 512Mi

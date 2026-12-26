@@ -4,5 +4,6 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
   labels:
+    garage-s3-client: "true" # database backups
     pod-security.kubernetes.io/enforce: privileged
   name: monitoring

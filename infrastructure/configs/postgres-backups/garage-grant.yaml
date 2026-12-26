@@ -1,0 +1,27 @@
+# Lets the databases' namespaces create their own bucket and key in the Garage cluster.
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageReferenceGrant
+metadata:
+  name: postgres-backups
+  namespace: garage
+spec:
+  from:
+  - kind: GarageBucket
+    namespace: immich
+  - kind: GarageKey
+    namespace: immich
+  - kind: GarageBucket
+    namespace: litellm
+  - kind: GarageKey
+    namespace: litellm
+  - kind: GarageBucket
+    namespace: monitoring
+  - kind: GarageKey
+    namespace: monitoring
+  - kind: GarageBucket
+    namespace: pocket-id
+  - kind: GarageKey
+    namespace: pocket-id
+  to:
+  - kind: GarageCluster
+    name: garage

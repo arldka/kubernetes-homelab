@@ -17,6 +17,10 @@ spec:
     # Add a namespace here before creating a GarageKey in it.
     watchNamespaces:
     - garage
+    - immich
+    - litellm
+    - monitoring
+    - pocket-id
     resources:
       limits:
         cpu: null

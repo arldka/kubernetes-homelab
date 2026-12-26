@@ -23,6 +23,11 @@ spec:
       replicas: 1
     longhornGlobalManager:
       replicas: 1
+    # Straight to the NAS, not to Garage: Garage needs Longhorn, so its backups couldn't be
+    # read while Longhorn is down. SMB, because Longhorn needs NFSv4 and the NAS only shares v3.
+    defaultBackupStore:
+      backupTarget: cifs://192.168.1.200/longhorn-backups
+      backupTargetCredentialSecret: longhorn-backup-secret
     defaultSettings:
       defaultDataPath: /var/mnt/longhorn
       defaultReplicaCount: 2

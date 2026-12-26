@@ -1,0 +1,54 @@
+# Stays on the deployed major: a new major is bumped by hand.
+name: sops
+pipelineid: sops
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update sops'
+    spec:
+      automerge: true
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+        - automerge
+sources:
+  current:
+    kind: yaml
+    scmid: default
+    spec:
+      file: infrastructure/configs/etcd-backup/cronjob.yaml
+      key: $.spec.jobTemplate.spec.template.spec.containers[0].image
+    transformers:
+      - findsubmatch:
+          pattern: ':v(\d+\.\d+\.\d+)-alpine@'
+          captureindex: 1
+  latest:
+    kind: githubrelease
+    dependson:
+      - current
+    spec:
+      owner: getsops
+      repository: sops
+      versionfilter:
+        kind: semver
+        pattern: '^{{ source "current" }}'
+  digest:
+    kind: dockerdigest
+    dependson:
+      - latest
+    spec:
+      image: ghcr.io/getsops/sops
+      tag: '{{ source "latest" }}-alpine'
+targets:
+  image:
+    name: update sops
+    kind: yaml
+    scmid: default
+    sourceid: digest
+    spec:
+      file: infrastructure/configs/etcd-backup/cronjob.yaml
+      key: $.spec.jobTemplate.spec.template.spec.containers[0].image
+    transformers:
+      - addprefix: 'ghcr.io/getsops/sops:'

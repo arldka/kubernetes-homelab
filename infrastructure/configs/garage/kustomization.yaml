@@ -3,6 +3,5 @@ kind: Kustomization
 namespace: garage
 resources:
 - admin-token.yaml
-- backups.yaml
 - cluster.yaml
 - networkpolicy.yaml

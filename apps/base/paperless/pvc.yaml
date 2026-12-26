@@ -3,6 +3,9 @@ kind: PersistentVolumeClaim
 metadata:
   name: paperless-data
   namespace: paperless
+  labels:
+    recurring-job.longhorn.io/source: enabled # daily backup to the NAS
+    recurring-job-group.longhorn.io/backup: enabled
 spec:
   accessModes:
   - ReadWriteOnce

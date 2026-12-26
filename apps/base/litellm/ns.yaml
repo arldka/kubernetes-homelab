@@ -3,5 +3,6 @@ kind: Namespace
 metadata:
   name: litellm
   labels:
+    garage-s3-client: "true" # database backups
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/enforce-version: latest

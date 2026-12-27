@@ -6,3 +6,4 @@ resources:
 - pvc.yaml
 - postgres.yaml
 - helmrelease.yaml
+- service-lan.yaml

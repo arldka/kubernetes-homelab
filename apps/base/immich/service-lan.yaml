@@ -1,0 +1,24 @@
+# For devices on the home network, without Tailscale (http, not encrypted).
+# Cilium picks the address: infrastructure/configs/cilium.
+apiVersion: v1
+kind: Service
+metadata:
+  name: immich-lan
+  namespace: immich
+  labels:
+    lan.arldka.cloud/expose: "true"
+spec:
+  type: LoadBalancer
+  loadBalancerClass: io.cilium/l2-announcer
+  allocateLoadBalancerNodePorts: false
+  loadBalancerSourceRanges:
+  - 192.168.1.0/24
+  selector:
+    app.kubernetes.io/controller: main
+    app.kubernetes.io/instance: immich
+    app.kubernetes.io/name: server
+  ports:
+  - name: http
+    port: 80
+    protocol: TCP
+    targetPort: http

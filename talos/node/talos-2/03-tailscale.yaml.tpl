@@ -1,5 +1,5 @@
 # Redefines all/01-tailscale.yaml.tpl to also advertise this node's LAN address as a
-# subnet route, so remote nodes (talos-3) reach it directly. It also advertises talos-1's
+# subnet route, so remote nodes (talos-4) reach it directly. It also advertises talos-1's
 # address, as a way in if Tailscale fails on talos-1.
 # The routes must be approved in the Tailscale admin console.
 apiVersion: v1alpha1

@@ -1,5 +1,5 @@
 # Redefines all/01-tailscale.yaml.tpl to also advertise single LAN addresses as subnet
-# routes (not the whole /24), so remote nodes (talos-3) can reach this node and the NAS.
+# routes (not the whole /24), so remote nodes (talos-4) can reach this node and the NAS.
 # The routes must be approved in the Tailscale admin console.
 apiVersion: v1alpha1
 kind: ExtensionServiceConfig

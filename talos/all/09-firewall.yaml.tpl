@@ -34,7 +34,7 @@ ingress:
   - subnet: {{ . }}
 {{- end }}
 ---
-# 192.168.128.0/24 is the remote site's LAN, a way in if Tailscale fails on talos-3 or talos-4.
+# 192.168.128.0/24 is the remote site's LAN, a way in if Tailscale fails on talos-4.
 apiVersion: v1alpha1
 kind: NetworkRuleConfig
 name: talos-api

@@ -23,8 +23,8 @@ Nodes carry the standard `topology.kubernetes.io/region` label, set in `talos/no
 
 | Region      | Site        | Nodes                              |
 |-------------|-------------|------------------------------------|
-| `fr-north1` | Main site   | `talos-1`, `talos-2` (and the NAS) |
-| `fr-west1`  | Remote site | `talos-3`, `talos-4`               |
+| `fr-north1` | Main site   | `talos-1`, `talos-2`, `talos-3` (and the NAS) |
+| `fr-west1`  | Remote site | `talos-4`               |
 
 - **Apps that use the NAS** require `fr-north1` through nodeAffinity. So does `immich-pg`, to stay next to immich-server.
 - **VictoriaLogs and VictoriaMetrics** also require `fr-north1`, to keep their replicas off the slow link between the sites.
@@ -33,7 +33,7 @@ Nodes carry the standard `topology.kubernetes.io/region` label, set in `talos/no
 | StorageClass          | Use for                 | Replicas | Data locality |
 |-----------------------|-------------------------|----------|---------------|
 | `longhorn` (default)  | pods that run anywhere  | 2, on any node | `best-effort`: one replica follows the pod |
-| `longhorn-fr-north1`  | pods pinned to `fr-north1`    | 2, on `talos-1` and `talos-2` | `disabled`: both nodes hold a copy |
+| `longhorn-fr-north1`  | pods pinned to `fr-north1`    | 2, on two of its three nodes | `disabled`: the pod may use a copy on another node of the site |
 
 PVCs created before these classes keep `storageClassName: longhorn`, which is immutable. Their volumes were patched in place (`nodeSelector`, `numberOfReplicas`, `dataLocality` on `volumes.longhorn.io`). If such a PVC for a pinned app is ever recreated, switch it to `longhorn-fr-north1`.
 
@@ -44,6 +44,14 @@ PVCs created before these classes keep `storageClassName: longhorn`, which is im
 ```sh
 kubectl -n longhorn-system patch nodes.longhorn.io <host> --type merge -p '{"spec":{"tags":["<region>"]}}'
 ```
+
+## Services on the home network
+
+Cilium can give a service its own address on `192.168.1.0/24`, so that devices there reach it without Tailscale. One node answers for the address, and another takes over if it fails. Settings: `infrastructure/configs/cilium/`.
+
+- **To add one:** create a `LoadBalancer` service with the label `lan.arldka.cloud/expose: "true"` and `loadBalancerClass: io.cilium/l2-announcer`. Choose a free address from the pool (`192.168.1.201` to `.253`, outside the router's DHCP range) with the annotation `lbipam.cilium.io/ips`, and list it above. Without the annotation, Cilium picks one.
+- **Keep `externalTrafficPolicy: Cluster`** (the default). `Local` drops traffic when the answering node doesn't run the pod.
+- **The Talos firewall doesn't cover these addresses**, since Cilium handles the traffic first. Use `loadBalancerSourceRanges`.
 
 ## Ingress firewall
 
@@ -56,14 +64,14 @@ kubectl -n longhorn-system patch nodes.longhorn.io <host> --type merge -p '{"spe
 
 ## Tailscale and Cilium on remote nodes
 
-`talos-3` and `talos-4` reach the other nodes over Tailscale, and Cilium's VXLAN tunnel runs on top of it. The two conflict in two ways. `talos/all/08-tailscale-cilium.yaml` fixes both with routing rules evaluated before Tailscale's own (5210+).
+`talos-4` reaches the other nodes over Tailscale (so did `talos-3` until it moved to the main site on 2026-12-27), and Cilium's VXLAN tunnel runs on top of it. The two conflict in two ways. `talos/all/08-tailscale-cilium.yaml` fixes both with routing rules evaluated before Tailscale's own (5210+).
 
 | Rule | Problem | Fix |
 |------|---------|-----|
 | 5200 | tailscaled offers every local address to its peers, including `cilium_host` (`10.244.x.x`). That address is only reachable through Tailscale, so using it loops. Seen as a 6-7 s cut every 69 s, per peer. | Tailscale's own packets (mark `0x80000/0xff0000`) can't reach the pod network. |
 | 5201 | Cilium stores the pod identity in the packet mark. When `identity % 256 == 8`, its packets to a remote node look like Tailscale's own, skip its routes and are lost: that pod can't reach the other site at all. | Cilium's packets with that mark (`0x80400/0xff0400`) use Tailscale's table, 52. This covers pod to pod and pod to node. |
 
-**Symptoms:** Longhorn replicas failing with `R/W Timeout. No response received in 8s`, controllers on `talos-3` losing leader election, or a single pod with no network.
+**Symptoms:** Longhorn replicas failing with `R/W Timeout. No response received in 8s`, controllers on a remote node losing leader election, or a single pod with no network.
 
 **Check for the loop** (no recent lines is good):
 
@@ -183,7 +191,7 @@ GITHUB_TOKEN=... updatecli compose diff --local-checkout   # dry run on local fi
 
 ## Backups
 
-Everything ends up on the NAS. **Nothing is off-site yet, and the files that already live on the NAS (Immich photos, media, Paperless documents) have no second copy.**
+Everything ends up on the NAS, which copies its data off-site to a Hetzner Storage Box. That copy is configured on the NAS, not in this repository: a new backup folder has to be added there too.
 
 | What | How | When (UTC) | Kept | Where |
 |------|-----|------------|------|-------|
@@ -248,13 +256,9 @@ flux get kustomizations
 
 `talosctl`, `topf`, `kubectl`, `flux`, `sops` and `age`.
 
-## talos-3 (remote, temporary)
-
-talos-3 is installed away from the cluster LAN (DHCP, `talos/node/talos-3/05-network.yaml.tpl`) and joins over Tailscale: its kubelet node IP is its Tailscale address. It reaches talos-1, talos-2 and the NAS on their `192.168.1.x` addresses through `/32` subnet routes that talos-1 and talos-2 advertise (`TS_ROUTES`, `node/<host>/03-tailscale.yaml.tpl`; the NAS address is `data.nasIP` in `topf.yaml`). Approve the routes in the Tailscale admin console. Only talos-3 and talos-4 accept them (`--accept-routes`), so the remote site's own `192.168.1.x` hosts stay reachable. When talos-3 moves onto the cluster LAN, remove `--accept-routes` (`07-tailscale.yaml.tpl`) and the resolver override (`06-resolver.yaml`), and give it a static address like the other nodes.
-
 ## talos-4 (remote, permanent)
 
-talos-4 joins like talos-3: DHCP, Tailscale address as node IP, `--accept-routes`. Its site uses `192.168.128.0/24`, which doesn't overlap with the cluster LAN.
+talos-4 is installed away from the cluster LAN (DHCP) and joins over Tailscale: its kubelet node IP is its Tailscale address. It reaches the other nodes and the NAS on their `192.168.1.x` addresses through `/32` subnet routes that talos-1, talos-2 and talos-3 advertise (`TS_ROUTES` in `talos/node/<host>/`; the NAS address is `data.nasIP` in `topf.yaml`). Approve the routes in the Tailscale admin console. Only talos-4 accepts them (`--accept-routes`). Its site uses `192.168.128.0/24`, which doesn't overlap with the cluster LAN.
 
 It is the only node with the gVisor extension. `talos/node/talos-4/08-gvisor.yaml` raises `user.max_user_namespaces`, which gVisor needs and Talos sets to 0 by default.
 

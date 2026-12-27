@@ -25,6 +25,9 @@ spec:
     k8sServiceHost: localhost
     k8sServicePort: 7445
     kubeProxyReplacement: true
+    # Virtual addresses on the home network (infrastructure/configs/cilium)
+    l2announcements:
+      enabled: true
     operator:
       replicas: 1
       updateStrategy:

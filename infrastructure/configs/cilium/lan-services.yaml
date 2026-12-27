@@ -1,0 +1,29 @@
+# Virtual addresses on the home network, for services with the label
+# lan.arldka.cloud/expose: "true". See the README, section "Services on the home network".
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: lan
+spec:
+  # Outside the router's DHCP range, which ends at .200. The router itself is .254.
+  blocks:
+  - start: 192.168.1.201
+    stop: 192.168.1.253
+  serviceSelector:
+    matchLabels:
+      lan.arldka.cloud/expose: "true"
+---
+# One node at a time answers for each address, and another takes over if it fails
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: lan
+spec:
+  loadBalancerIPs: true
+  serviceSelector:
+    matchLabels:
+      lan.arldka.cloud/expose: "true"
+  # Only these nodes are on 192.168.1.0/24
+  nodeSelector:
+    matchLabels:
+      topology.kubernetes.io/region: fr-north1

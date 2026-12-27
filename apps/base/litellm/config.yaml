@@ -1,5 +1,5 @@
 # LiteLLM proxy config. A setting listed here wins over the UI, which can't change it.
-# Models and provider API keys are added in the UI and stored in the database,
+# Provider API keys and their models are added in the UI and stored in the database,
 # encrypted with LITELLM_SALT_KEY.
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
@@ -21,10 +21,10 @@ general_settings:
 litellm_settings:
   request_timeout: 600 # seconds, the default is 6000
 
-# Models can also be declared here (read-only in the UI). The API key then comes from
-# an env variable: add it to litellm-secret and to the Deployment.
-# model_list:
-#   - model_name: claude-sonnet
-#     litellm_params:
-#       model: anthropic/claude-sonnet-5-6
-#       api_key: os.environ/ANTHROPIC_API_KEY
+# Other models are added in the UI, with their provider keys.
+model_list:
+  # Claude Code on a Claude subscription. No API key on purpose: LiteLLM forwards the login
+  # that Claude Code sends, and never stores it. Clients without such a login get an error.
+  - model_name: claude-*
+    litellm_params:
+      model: anthropic/claude-*

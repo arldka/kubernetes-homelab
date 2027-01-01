@@ -153,6 +153,19 @@ sops -d infrastructure/configs/secrets/grafana-admin.yaml
 
 Never commit plaintext secrets. CI runs GitLab secret detection on every push.
 
+## Grafana MCP server
+
+`monitoring/grafana-mcp/` lets MCP clients such as Claude Code search dashboards, query metrics and logs, read alerts, and create or update dashboards and folders. Its other write tools are off (`--disable-write`), and it is only reachable over the tailnet, with a bearer token.
+
+Dashboards it creates are stored in Grafana's database, not in this repository. To keep one in Git, export it into a `GrafanaDashboard` in `monitoring/grafana/`.
+
+Add it to Claude Code for your user, which keeps the token out of the repository:
+
+```sh
+claude mcp add --scope user --transport http grafana https://grafana-mcp.<tailnet>/mcp \
+  --header "Authorization: Bearer $(kubectl -n monitoring get secret grafana-mcp-secret -o jsonpath='{.data.server-token}' | base64 -d)"
+```
+
 ## Dependency updates
 
 [updatecli](https://www.updatecli.io/) opens merge requests. A scheduled GitLab pipeline runs `updatecli compose apply`.

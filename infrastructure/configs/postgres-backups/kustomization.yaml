@@ -8,4 +8,5 @@ resources:
 - grafana-pg.yaml
 - immich-pg.yaml
 - litellm-pg.yaml
+- picsou-pg.yaml
 - pocket-id-pg.yaml

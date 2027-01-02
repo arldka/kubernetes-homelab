@@ -1,0 +1,16 @@
+# Enable Banking keys and setup wizard state. In Longhorn's daily backup.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: picsou-data
+  namespace: picsou
+  labels:
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/backup: enabled
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: longhorn-fr-north1
+  resources:
+    requests:
+      storage: 1Gi

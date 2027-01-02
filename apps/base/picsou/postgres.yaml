@@ -1,0 +1,41 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: picsou-pg
+  namespace: picsou
+spec:
+  instances: 1
+  # A single instance can never be disrupted under a PDB, which blocks node drains
+  enablePDB: false
+  bootstrap:
+    initdb:
+      database: picsou
+      owner: picsou
+  # Same region as picsou
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - key: topology.kubernetes.io/region
+            operator: In
+            values:
+            - fr-north1
+  plugins:
+  - name: barman-cloud.cloudnative-pg.io
+    isWALArchiver: true
+    parameters:
+      barmanObjectName: picsou-pg-backups # infrastructure/configs/postgres-backups
+  postgresql:
+    parameters:
+      # Default 5min. Each switch is 16 MB of WAL, kept on the volume while Garage is down.
+      archive_timeout: 1h
+  storage:
+    size: 5Gi
+    storageClass: longhorn-fr-north1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 512Mi

@@ -1,0 +1,34 @@
+# The chart pins the app and sidecar images. Never automerged: releases migrate the
+# database, and the app holds bank credentials.
+name: picsou
+pipelineid: picsou
+actions:
+  default:
+    kind: gitlab/mergerequest
+    scmid: default
+    title: 'chore(deps): update picsou'
+    spec:
+      automerge: false
+      squash: false
+      removesourcebranch: true
+      labels:
+        - dependencies
+      body: Read the Picsou release notes before merging.
+sources:
+  chart:
+    kind: dockerimage
+    spec:
+      image: ghcr.io/picsou-finance/charts/picsou
+      tagfilter: ^\d+\.\d+\.\d+$
+      versionfilter:
+        kind: semver
+        pattern: '*'
+targets:
+  chart:
+    name: update picsou
+    kind: yaml
+    scmid: default
+    sourceid: chart
+    spec:
+      file: apps/base/picsou/ocirepo.yaml
+      key: $.spec.ref.tag

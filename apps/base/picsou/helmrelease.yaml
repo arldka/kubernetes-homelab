@@ -1,0 +1,113 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: picsou
+  namespace: picsou
+spec:
+  interval: 10m
+  # The pre-upgrade migration Job has a 30 minute deadline
+  timeout: 35m
+  chartRef:
+    kind: OCIRepository
+    name: picsou
+  values:
+    # infrastructure/configs/secrets/picsou-secret.yaml
+    secrets:
+      existingSecret: picsou-secret
+    app:
+      persistence:
+        existingClaim: picsou-data
+      env:
+        # Pocket ID sign-in. The client's ID and secret are the sso-client-id and
+        # sso-client-secret keys of picsou-secret. Its callback URL is
+        # https://picsou.<tailnet>/login/sso/callback
+        SSO_ISSUER_URI: https://id.arldka.cloud
+        SSO_PROVIDER_NAME: Pocket ID
+        SSO_SCOPES: openid,profile,email,groups
+        # Members are Picsou admins. The first account can only be created through SSO.
+        SSO_ADMIN_GROUP: picsou_admins
+      extraEnv:
+      - name: SSO_CLIENT_ID
+        valueFrom:
+          secretKeyRef:
+            name: picsou-secret
+            key: sso-client-id
+            optional: true
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - fr-north1
+    # Only the banks in use. BoursoBank runs inside the app and needs no pod.
+    sidecars:
+      bnp-auth:
+        # The image names its user (bnp), and runAsNonRoot needs the number
+        podSecurityContext:
+          runAsNonRoot: true
+          runAsUser: 997
+          runAsGroup: 997
+      tr-auth:
+        enabled: false
+      revolut-auth:
+        enabled: false
+      banque-populaire-auth:
+        enabled: false
+      caisse-epargne-auth:
+        enabled: false
+      lbp-auth:
+        enabled: false
+      bourse-direct-auth:
+        enabled: false
+      amundi-auth:
+        enabled: false
+      fortuneo-auth:
+        enabled: false
+      corum-auth:
+        enabled: false
+      bricks-auth:
+        enabled: false
+      sg-auth:
+        enabled: false
+      premiere-brique-auth:
+        enabled: false
+      amex-auth:
+        enabled: false
+      degiro-auth:
+        enabled: false
+      cmes-auth:
+        enabled: false
+      natixis-auth:
+        enabled: false
+      cic-auth:
+        enabled: false
+    postgresql:
+      enabled: false
+    externalDatabase:
+      host: picsou-pg-rw
+      existingSecret: picsou-pg-app
+      passwordKey: password
+    ingress:
+      enabled: true
+      className: tailscale
+      hosts:
+      - host: picsou
+        paths:
+        - path: /
+          pathType: Prefix
+      tls:
+      - hosts:
+        - picsou
+    networkPolicy:
+      appIngressFrom:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: tailscale
+        podSelector:
+          matchLabels:
+            tailscale.com/parent-resource: picsou
+            tailscale.com/parent-resource-ns: picsou
+            tailscale.com/parent-resource-type: ingress

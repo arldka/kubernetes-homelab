@@ -19,6 +19,10 @@ spec:
   - kind: GarageKey
     namespace: monitoring
   - kind: GarageBucket
+    namespace: picsou
+  - kind: GarageKey
+    namespace: picsou
+  - kind: GarageBucket
     namespace: pocket-id
   - kind: GarageKey
     namespace: pocket-id

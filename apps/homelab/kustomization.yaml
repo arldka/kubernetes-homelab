@@ -6,4 +6,5 @@ resources:
   - ../base/immich
   - ../base/litellm
   - ../base/paperless
+  - ../base/picsou
 # - ../base/adventurelog # Removes adventurelog for now as it doesnt match current usecase.

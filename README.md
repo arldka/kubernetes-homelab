@@ -183,7 +183,7 @@ claude mcp add --scope user --transport http grafana https://grafana-mcp.<tailne
 | Component | Policy |
 |-----------|--------|
 | `talos`, `kubernetes`, `cnpg` | One MR at a time: newest patch of the next minor, or of the current minor if there is none. Never automerged. **Merging Talos or Kubernetes does not upgrade the cluster:** see [Talos (topf)](#talos-topf). |
-| `immich`, `immich-postgres`, `adventurelog-postgres`, `updatecli` | Take every release, never automerged (migrations, `ALTER EXTENSION`, the pipeline's own write token) |
+| `immich`, `immich-postgres`, `adventurelog-postgres`, `picsou`, `updatecli` | Take every release, never automerged (migrations, `ALTER EXTENSION`, the pipeline's own write token) |
 | `cloudflared` | Calendar versions: takes everything, automerged |
 | `adventurelog`, `metrics-server`, `plugin-barman-cloud`, `victoria-metrics-operator`, `*-datasource` | 0.x: `^0.14.0` means 0.14.x, so minors are bumped by hand |
 | `garage-operator` | 0.x, never automerged: minors change the CRDs |
